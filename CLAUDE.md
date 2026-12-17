@@ -10,7 +10,7 @@ Monolito modular: backend Spring Boot 4 (Java 17, PostgreSQL) con Clean Architec
 ## Reglas (en `.claude/rules/`, se cargan solas según la carpeta)
 - Backend: `backend-architecture`, `backend-domain`, `backend-application`, `backend-infrastructure`, `backend-presentation` y `backend-shared`
 - Frontend: `frontend-architecture` y `frontend-data`
-- General (se carga al trabajar en `backend/`, `frontend/` o `specs/`): `context-subagents` — delegar en subagentes la exploración, los tests y las lecturas largas para cargar menos contexto
+- General (se carga al trabajar en `backend/`, `frontend/` o `specs/`): `context-subagents` — delegar en subagentes la exploración, los tests y las lecturas largas para cargar menos contexto; tests y build solo cuando hace falta, en un subagente con Sonnet
 
 ## Skills (en `.claude/skills/`)
 - `backend-module`: crear un módulo con sus 4 capas

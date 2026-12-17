@@ -15,12 +15,37 @@ resumen. Esta regla cuenta como pedido explícito del usuario para usar subagent
 ## Cuándo usar un subagente
 - **Explorar el código**: ubicar dónde está algo, qué patrón siguen los módulos existentes o qué
   archivos toca un cambio. Usar `Explore` y pedir rutas `archivo:línea` y un resumen breve.
-- **Correr la suite de tests o el build** (`mvnw test`, `bun run build`, `bun run lint`): usar
-  `general-purpose` y pedir solo el total y, si hay fallos, el test, el error y su causa, sin logs.
+- **Correr tests o el build** (`mvnw test`, `bun run build`, `bun run lint`): siempre en un
+  subagente, con las reglas de la sección siguiente.
 - **Leer documentos largos** (una spec entera, documentación externa, logs) cuando solo hace falta
   una parte: pedir el extracto o el resumen de lo que interesa.
 - **Revisar** lo implementado contra la spec o las reglas: pedir la lista de desvíos.
 - **Tareas independientes en paralelo**: varios subagentes en el mismo mensaje.
+
+## Tests y build: solo cuando hace falta, con Sonnet
+Correr la suite cuesta minutos (Testcontainers) y tokens. Nunca se ejecuta en la conversación principal.
+
+**Cómo lanzarlo**
+- Herramienta `Agent` con `subagent_type: "general-purpose"` y `model: "sonnet"`.
+- Pedir que no modifique archivos y que responda corto: compila o no, totales y, por cada fallo,
+  el test, lo esperado contra lo obtenido y la causa probable, sin logs.
+- Si hay otro trabajo mientras corre, usar `run_in_background: true`.
+
+**Cuándo sí**
+- Al terminar un bloque de cambios que compila como unidad: un paso de la spec, o varios seguidos si
+  el usuario pidió avanzar sin pausas. Nunca después de cada archivo.
+- Con un filtro `-Dtest="..."` limitado a las clases tocadas, más `ArchitectureTest` si hay clases
+  nuevas o se movieron dependencias.
+- La suite completa (`.\mvnw.cmd -q test`) una sola vez:
+  - al cerrar la spec, para verificar los criterios de aceptación;
+  - antes de un commit que pida el usuario, si cambió código desde la última corrida verde.
+- Después de corregir un fallo: solo las clases que fallaron.
+
+**Cuándo no**
+- Si solo cambiaron archivos `.md`, reglas, skills o la spec.
+- Si nada cambió desde la última corrida verde de esas mismas clases.
+- Una compilación aparte (`mvnw compile`) si después igual se corren tests: `test` ya compila.
+- La suite completa y el comando de aceptación en la misma corrida: la suite ya incluye esos tests.
 
 ## Cuándo no
 - Para editar un archivo: hay que leerlo en la conversación principal (la herramienta `Edit` lo exige).

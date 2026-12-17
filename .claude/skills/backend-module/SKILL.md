@@ -27,6 +27,6 @@ Crear lo mínimo: `shared/exception/{DomainException,NotFoundException,ConflictE
 - Unitario de las invariantes de `<Entidad>`.
 
 ## Verificar
-`cd backend; .\mvnw.cmd -q test -Dtest="ArchitectureTest,*UseCaseTest,<Entidad>Test"` debe pasar. Si `ArchitectureTest` falla, corrige la dependencia en lugar de cambiar el test.
+Al terminar el módulo (no después de cada archivo), `cd backend; .\mvnw.cmd -q test -Dtest="ArchitectureTest,*UseCaseTest,<Entidad>Test"` debe pasar. Correrlo en un subagente `general-purpose` con `model: "sonnet"`, como indica la regla `context-subagents`. Si `ArchitectureTest` falla, corrige la dependencia en lugar de cambiar el test.
 
 Si el usuario también quiere UI, sigue con la skill `frontend-feature`.

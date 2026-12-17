@@ -27,6 +27,6 @@ Lee primero lo que ya existe en `modules/<modulo>/` y sigue su estilo. Las regla
 ## Tests
 - Unitario del caso de uso.
 - `@WebMvcTest` del endpoint nuevo (validación 400 + caso feliz).
-- Ejecutar con `.\mvnw.cmd -q test -Dtest="ArchitectureTest,<Accion>*"`.
+- Ejecutar una vez, al terminar el caso de uso y su endpoint, con `.\mvnw.cmd -q test -Dtest="ArchitectureTest,<Accion>*"`. Correrlo en un subagente `general-purpose` con `model: "sonnet"`, como indica la regla `context-subagents`.
 
 Al terminar, indica el método y la ruta del endpoint y el formato del request/response, para usarlos en el frontend.

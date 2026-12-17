@@ -25,4 +25,4 @@ Regístrala en `src/app/router/` con lazy import de la página. Si el router sig
 Si falta un componente de shadcn, ejecuta `cd frontend; bunx shadcn@latest add <componente>`. Para el diseño visual puedes apoyarte en las skills de diseño disponibles.
 
 ## Verificar
-`cd frontend; bun run build; bun run lint`. No debe haber errores nuevos.
+Al terminar la feature, `cd frontend; bun run build; bun run lint`: no debe haber errores nuevos. Correrlo en un subagente `general-purpose` con `model: "sonnet"`, como indica la regla `context-subagents`.
