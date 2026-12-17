@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,9 +23,11 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * API sin estado protegida con JWT (OAuth2 Resource Server, HS256). Los errores 401 y 403 salen
- * como ProblemDetail con {@code code}, igual que el resto de la API.
+ * como ProblemDetail con {@code code}, igual que el resto de la API. Los permisos por rol se
+ * declaran con {@code @PreAuthorize} en los controllers.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 @Import(JwtConfig.class)
 public class SecurityConfig {
 

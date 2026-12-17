@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -34,6 +35,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	static final String ERRORS = "errors";
 	static final String VALIDATION_ERROR = "VALIDATION_ERROR";
 	static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+	static final String FORBIDDEN = "FORBIDDEN";
 
 	@ExceptionHandler(DomainException.class)
 	public ProblemDetail handleDomain(DomainException ex, HttpServletRequest request) {
@@ -41,6 +43,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		problem.setInstance(URI.create(request.getRequestURI()));
 		problem.setProperty(CODE, ex.getCode());
 		return problem;
+	}
+
+	/** Rechazo de {@code @PreAuthorize}: se lanza dentro del controller, no en el filtro de seguridad. */
+	@ExceptionHandler(AccessDeniedException.class)
+	public ProblemDetail handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+		return handleDomain(new ForbiddenException(FORBIDDEN, "No tiene permiso para realizar esta acción."), request);
 	}
 
 	@ExceptionHandler(Exception.class)
