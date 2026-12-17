@@ -1,0 +1,5 @@
+# Archivos binarios: git no debe convertir sus saltos de línea (los offsets internos de un PDF dejarían de ser válidos)
+*.pdf binary
+*.docx binary
+*.png binary
+*.jpg binary
