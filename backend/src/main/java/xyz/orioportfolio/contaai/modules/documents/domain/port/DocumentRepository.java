@@ -1,5 +1,7 @@
 package xyz.orioportfolio.contaai.modules.documents.domain.port;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,4 +29,17 @@ public interface DocumentRepository {
 
 	/** Borra el documento de la empresa; no hace nada si no existe o es de otra empresa. */
 	void delete(UUID id, UUID companyId);
+
+	/**
+	 * Reclama el documento PENDING más antiguo de cualquier empresa: lo deja en PROCESSING, suma un intento y
+	 * anota cuándo empezó, en una sola operación atómica. Dos procesos a la vez nunca reclaman el mismo documento.
+	 * Vacío si no hay documentos pendientes.
+	 */
+	Optional<Document> claimNextPending();
+
+	/** Documentos en PROCESSING desde antes de {@code olderThan} (procesos interrumpidos). */
+	List<Document> findStaleProcessing(Instant olderThan);
+
+	/** Documento por id sin filtrar por empresa: solo para el proceso en segundo plano, nunca para la API. */
+	Optional<Document> findById(UUID id);
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import xyz.orioportfolio.contaai.modules.documents.domain.exception.DocumentBeingProcessedException;
+import xyz.orioportfolio.contaai.modules.documents.domain.exception.DocumentNotFailedException;
 import xyz.orioportfolio.contaai.modules.documents.domain.exception.EmptyFileException;
 
 /**
@@ -15,6 +16,8 @@ import xyz.orioportfolio.contaai.modules.documents.domain.exception.EmptyFileExc
 public class Document {
 
 	private static final Pattern SHA256_HEX = Pattern.compile("[0-9a-f]{64}");
+	/** Largo máximo del mensaje de error que se guarda. */
+	public static final int MAX_ERROR_LENGTH = 1000;
 
 	private final UUID id;
 	private final UUID companyId;
@@ -92,6 +95,70 @@ public class Document {
 		if (status == DocumentStatus.PROCESSING) {
 			throw new DocumentBeingProcessedException(id);
 		}
+	}
+
+	/** PENDING → PROCESSING: cuenta un intento más y anota cuándo empezó. */
+	public void startProcessing(Instant now) {
+		requireStatus(DocumentStatus.PENDING, "empezar a procesarse");
+		status = DocumentStatus.PROCESSING;
+		attempts++;
+		processingStartedAt = now;
+		updatedAt = now;
+	}
+
+	/** PROCESSING → COMPLETED con la cantidad de chunks generados. */
+	public void complete(int totalChunks, Instant now) {
+		requireStatus(DocumentStatus.PROCESSING, "completarse");
+		if (totalChunks < 1) {
+			throw new IllegalArgumentException("Un documento completado debe tener al menos un chunk.");
+		}
+		status = DocumentStatus.COMPLETED;
+		this.totalChunks = totalChunks;
+		errorMessage = null;
+		processedAt = now;
+		updatedAt = now;
+	}
+
+	/**
+	 * Registra un intento fallido: vuelve a PENDING para reintentarse o, si ya agotó los {@code maxAttempts},
+	 * queda en FAILED. El mensaje se recorta a {@value #MAX_ERROR_LENGTH} caracteres.
+	 */
+	public void fail(String message, int maxAttempts, Instant now) {
+		requireStatus(DocumentStatus.PROCESSING, "fallar");
+		errorMessage = truncate(message == null || message.isBlank() ? "Error desconocido" : message);
+		if (attempts >= maxAttempts) {
+			status = DocumentStatus.FAILED;
+			processedAt = now;
+		}
+		else {
+			status = DocumentStatus.PENDING;
+		}
+		updatedAt = now;
+	}
+
+	/** FAILED → PENDING con los intentos en cero, para que el proceso lo vuelva a tomar. */
+	public void reprocess(Instant now) {
+		if (status != DocumentStatus.FAILED) {
+			throw new DocumentNotFailedException(id);
+		}
+		status = DocumentStatus.PENDING;
+		attempts = 0;
+		totalChunks = null;
+		errorMessage = null;
+		processingStartedAt = null;
+		processedAt = null;
+		updatedAt = now;
+	}
+
+	private void requireStatus(DocumentStatus expected, String action) {
+		if (status != expected) {
+			throw new IllegalStateException("El documento " + id + " está en " + status + " y no puede " + action
+					+ " (se esperaba " + expected + ").");
+		}
+	}
+
+	private static String truncate(String message) {
+		return message.length() <= MAX_ERROR_LENGTH ? message : message.substring(0, MAX_ERROR_LENGTH);
 	}
 
 	private static String requireText(String value, String field) {

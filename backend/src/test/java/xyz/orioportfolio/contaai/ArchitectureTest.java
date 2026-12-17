@@ -25,6 +25,7 @@ class ArchitectureTest {
 			.that().resideInAPackage("..modules..domain..")
 			.should().dependOnClassesThat().resideInAnyPackage(
 					"jakarta.persistence..", "org.springframework..", "org.hibernate..",
+					"org.apache.tika..", "com.knuddels.jtokkit..", "com.google.genai..",
 					"..application..", "..infrastructure..", "..presentation..")
 			.allowEmptyShould(true)
 			.because("el dominio no conoce frameworks ni otras capas");
@@ -34,9 +35,11 @@ class ArchitectureTest {
 			.that().resideInAPackage("..modules..application..")
 			.should().dependOnClassesThat().resideInAnyPackage(
 					"jakarta.persistence..", "org.springframework.data..", "org.springframework.web..",
-					"..infrastructure..", "..presentation..")
+					"org.springframework.ai..", "org.hibernate..", "org.apache.tika..", "com.knuddels.jtokkit..",
+					"com.google.genai..", "..infrastructure..", "..presentation..")
 			.allowEmptyShould(true)
-			.because("los casos de uso dependen solo del dominio y de sus puertos");
+			.because("los casos de uso dependen solo del dominio y de sus puertos (Spring AI, Tika y jtokkit"
+					+ " quedan en adaptadores)");
 
 	@ArchTest
 	static final ArchRule infrastructureNoConocePresentation = noClasses()

@@ -1,6 +1,9 @@
 package xyz.orioportfolio.contaai.modules.documents.domain.model;
 
-/** Estado del procesamiento de un documento. Al cargarse queda en PENDING; el resto lo maneja SPEC 05. */
+/**
+ * Estado del procesamiento de un documento: PENDING → PROCESSING → COMPLETED, o de vuelta a PENDING para
+ * reintentarse, o FAILED al agotar los intentos (ver los métodos de negocio de {@link Document}).
+ */
 public enum DocumentStatus {
 	PENDING,
 	PROCESSING,

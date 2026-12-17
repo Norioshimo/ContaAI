@@ -27,15 +27,20 @@ import org.springframework.web.multipart.MultipartFile;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import xyz.orioportfolio.contaai.modules.documents.application.command.DeleteDocumentCommand;
+import xyz.orioportfolio.contaai.modules.documents.application.command.ReprocessDocumentCommand;
 import xyz.orioportfolio.contaai.modules.documents.application.command.UploadDocumentCommand;
 import xyz.orioportfolio.contaai.modules.documents.application.query.GetDocumentQuery;
+import xyz.orioportfolio.contaai.modules.documents.application.query.ListDocumentChunksQuery;
 import xyz.orioportfolio.contaai.modules.documents.application.query.ListDocumentsQuery;
 import xyz.orioportfolio.contaai.modules.documents.application.result.DocumentContent;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.DeleteDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.DownloadDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.GetDocumentByIdUseCase;
+import xyz.orioportfolio.contaai.modules.documents.application.usecase.ListDocumentChunksUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.ListDocumentsUseCase;
+import xyz.orioportfolio.contaai.modules.documents.application.usecase.ReprocessDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.UploadDocumentUseCase;
+import xyz.orioportfolio.contaai.modules.documents.presentation.dto.DocumentChunkResponse;
 import xyz.orioportfolio.contaai.modules.documents.presentation.dto.DocumentResponse;
 import xyz.orioportfolio.contaai.shared.response.PageResponse;
 import xyz.orioportfolio.contaai.shared.security.CurrentUserProvider;
@@ -46,7 +51,7 @@ import xyz.orioportfolio.contaai.shared.util.PageQuery;
 /** Documentos de la empresa propia. El companyId y el usuario salen siempre del JWT. */
 @RestController
 @RequestMapping("/api/v1/documents")
-@Tag(name = "Documentos", description = "Carga, consulta, descarga y eliminación de documentos de la empresa")
+@Tag(name = "Documentos", description = "Carga, consulta, descarga, reprocesamiento y eliminación de documentos de la empresa")
 public class DocumentController {
 
 	private final UploadDocumentUseCase uploadDocument;
@@ -54,18 +59,23 @@ public class DocumentController {
 	private final GetDocumentByIdUseCase getDocumentById;
 	private final DownloadDocumentUseCase downloadDocument;
 	private final DeleteDocumentUseCase deleteDocument;
+	private final ReprocessDocumentUseCase reprocessDocument;
+	private final ListDocumentChunksUseCase listDocumentChunks;
 	private final TenantContext tenantContext;
 	private final CurrentUserProvider currentUserProvider;
 
 	public DocumentController(UploadDocumentUseCase uploadDocument, ListDocumentsUseCase listDocuments,
 			GetDocumentByIdUseCase getDocumentById, DownloadDocumentUseCase downloadDocument,
-			DeleteDocumentUseCase deleteDocument, TenantContext tenantContext,
+			DeleteDocumentUseCase deleteDocument, ReprocessDocumentUseCase reprocessDocument,
+			ListDocumentChunksUseCase listDocumentChunks, TenantContext tenantContext,
 			CurrentUserProvider currentUserProvider) {
 		this.uploadDocument = uploadDocument;
 		this.listDocuments = listDocuments;
 		this.getDocumentById = getDocumentById;
 		this.downloadDocument = downloadDocument;
 		this.deleteDocument = deleteDocument;
+		this.reprocessDocument = reprocessDocument;
+		this.listDocumentChunks = listDocumentChunks;
 		this.tenantContext = tenantContext;
 		this.currentUserProvider = currentUserProvider;
 	}
@@ -117,6 +127,27 @@ public class DocumentController {
 				.contentType(MediaType.parseMediaType(content.mimeType()))
 				.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
 				.body(new InputStreamResource(content.content()));
+	}
+
+	@PostMapping("/{id}/reprocess")
+	@PreAuthorize(RoleExpressions.COMPANY_MANAGER)
+	@Operation(summary = "Reprocesar un documento FAILED (ADMIN, MANAGER); vuelve a PENDING con los intentos en cero")
+	public ResponseEntity<DocumentResponse> reprocess(@PathVariable UUID id) {
+		UUID companyId = tenantContext.requireCompanyId();
+		DocumentResponse response = DocumentResponse.from(
+				reprocessDocument.execute(new ReprocessDocumentCommand(companyId, id)));
+		return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+	}
+
+	@GetMapping("/{id}/chunks")
+	@PreAuthorize(RoleExpressions.COMPANY_MEMBER)
+	@Operation(summary = "Listar los chunks de un documento, ordenados por chunkIndex")
+	public PageResponse<DocumentChunkResponse> chunks(@PathVariable UUID id,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+		UUID companyId = tenantContext.requireCompanyId();
+		return PageResponse.from(
+				listDocumentChunks.execute(new ListDocumentChunksQuery(companyId, id, PageQuery.of(page, size))),
+				DocumentChunkResponse::from);
 	}
 
 	@DeleteMapping("/{id}")

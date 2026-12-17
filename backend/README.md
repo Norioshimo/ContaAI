@@ -111,6 +111,36 @@ cp .env.template .env
 - `UPLOAD_MAX_SIZE_MB` limita tanto el archivo como la petición completa, que incluye unos bytes de
   cabeceras multipart: un archivo de exactamente ese tamaño se rechaza.
 
+### Procesamiento de documentos y embeddings (Gemini)
+
+Cada documento cargado queda en `PENDING`. Un proceso programado del backend lo toma, extrae su texto
+(Tika, sin OCR), lo limpia, lo divide en chunks por párrafos sin cruzar páginas, genera los embeddings con
+Gemini (Spring AI) y los guarda en `document_chunk`. El documento termina en `COMPLETED` o, tras agotar
+los intentos, en `FAILED` con el motivo en `errorMessage`. Un documento `FAILED` se puede volver a poner
+en cola con `POST /api/v1/documents/{id}/reprocess`.
+
+| Variable | En la plantilla | Descripción |
+|----------|-----------------|-------------|
+| `GEMINI_API_KEY` | vacío | API key de Google AI Studio. Sin ella el backend arranca, pero cada documento termina en `FAILED` ("Falta GEMINI_API_KEY") |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Modelo de embeddings |
+| `EMBEDDING_DIMENSIONS` | `768` | Dimensión de los vectores. Tiene que coincidir con la columna `vector(768)`: cambiarla exige una migración nueva y reprocesar todo |
+| `EMBEDDING_BATCH_SIZE` | `50` | Chunks por llamada a Gemini |
+| `CHUNK_SIZE_TOKENS` | `800` | Tamaño máximo de un chunk, en tokens (contados con `jtokkit`, `cl100k_base`, como aproximación) |
+| `CHUNK_OVERLAP_TOKENS` | `120` | Tokens del final de un chunk que se repiten al comienzo del siguiente de la misma página. Menor que `CHUNK_SIZE_TOKENS` |
+| `PROCESSING_POLL_MS` | `5000` | Pausa entre vueltas del proceso, en ms, contada desde que termina la anterior |
+| `PROCESSING_MAX_ATTEMPTS` | `3` | Intentos por documento antes de dejarlo en `FAILED` |
+| `PROCESSING_STALE_MINUTES` | `15` | Minutos tras los que un documento en `PROCESSING` se da por interrumpido (p. ej. por un reinicio) y cuenta como intento fallido |
+
+- Gemini se reintenta solo ante 429, 5xx y errores de red, con backoff exponencial (2 s, 4 s, 8 s…
+  hasta 30 s, 4 reintentos). Otros errores, como una API key inválida, cuentan enseguida como intento
+  fallido del documento.
+- Los documentos se procesan de a uno. Varias instancias del backend pueden correr a la vez: cada una
+  reclama un documento distinto (`FOR UPDATE SKIP LOCKED`).
+- Un PDF escaneado (solo imágenes) no tiene texto extraíble y termina en `FAILED`.
+- La API key nunca se guarda en `errorMessage` ni se escribe en el log.
+- Con una API key en el entorno, `GeminiEmbeddingAdapterTest` incluye una prueba real contra Gemini
+  (comprueba que devuelve vectores de 768 posiciones); sin ella se omite.
+
 ## Esquema de la base (Flyway)
 
 El esquema lo manejan las migraciones de Flyway en `src/main/resources/db/migration/`, que se aplican

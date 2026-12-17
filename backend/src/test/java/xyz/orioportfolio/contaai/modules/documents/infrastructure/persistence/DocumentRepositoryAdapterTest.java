@@ -124,6 +124,41 @@ class DocumentRepositoryAdapterTest {
 		assertThat(adapter.findByIdAndCompanyId(document.id(), companyA)).isEmpty();
 	}
 
+	@Test
+	void claimNextPending_tomaElMasAntiguoYLoDejaEnProcessing() {
+		Document nuevo = adapter.save(document(companyA, userA, "nuevo.pdf", checksum('a'), NOW));
+		Document viejo = adapter.save(document(companyB, userB, "viejo.pdf", checksum('b'), NOW.minusSeconds(60)));
+
+		Document claimed = adapter.claimNextPending().orElseThrow();
+
+		assertThat(claimed.id()).isEqualTo(viejo.id());
+		assertThat(claimed.status()).isEqualTo(DocumentStatus.PROCESSING);
+		assertThat(claimed.attempts()).isEqualTo(1);
+		assertThat(claimed.processingStartedAt()).isNotNull();
+
+		assertThat(adapter.claimNextPending()).map(Document::id).contains(nuevo.id());
+		assertThat(adapter.claimNextPending()).isEmpty();
+	}
+
+	@Test
+	void findStaleProcessing_soloLosProcessingAnterioresALaFecha() {
+		Document colgado = adapter.save(withState(companyA, userA, checksum('c'), DocumentStatus.PROCESSING,
+				NOW.minus(20, ChronoUnit.MINUTES)));
+		adapter.save(withState(companyA, userA, checksum('d'), DocumentStatus.PROCESSING, NOW.minus(1, ChronoUnit.MINUTES)));
+		adapter.save(withState(companyA, userA, checksum('e'), DocumentStatus.FAILED, NOW.minus(30, ChronoUnit.MINUTES)));
+
+		assertThat(adapter.findStaleProcessing(NOW.minus(15, ChronoUnit.MINUTES))).extracting(Document::id)
+				.containsExactly(colgado.id());
+	}
+
+	private static Document withState(UUID companyId, UUID userId, String checksum, DocumentStatus status,
+			Instant processingStartedAt) {
+		UUID id = Document.newId();
+		return Document.restore(id, companyId, userId, DocumentFilename.sanitize("x.pdf"), FileType.PDF,
+				"application/pdf", 10, checksum, companyId + "/" + id + ".pdf", status, null, null, 1,
+				processingStartedAt, null, NOW, NOW);
+	}
+
 	private static Document document(UUID companyId, UUID userId, String name, String checksum, Instant createdAt) {
 		UUID id = Document.newId();
 		DocumentFilename filename = DocumentFilename.sanitize(name);

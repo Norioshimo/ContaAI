@@ -1,11 +1,13 @@
 package xyz.orioportfolio.contaai.modules.documents.infrastructure.persistence;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 
 import org.springframework.data.domain.Page;
@@ -13,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import xyz.orioportfolio.contaai.modules.documents.domain.model.Document;
 import xyz.orioportfolio.contaai.modules.documents.domain.model.DocumentStatus;
@@ -26,9 +29,11 @@ public class DocumentRepositoryAdapter implements DocumentRepository {
 	private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
 	private final SpringDataDocumentRepository springDataRepository;
+	private final EntityManager entityManager;
 
-	DocumentRepositoryAdapter(SpringDataDocumentRepository springDataRepository) {
+	DocumentRepositoryAdapter(SpringDataDocumentRepository springDataRepository, EntityManager entityManager) {
 		this.springDataRepository = springDataRepository;
+		this.entityManager = entityManager;
 	}
 
 	/** Hace flush para que una violación de unicidad salte aquí y no al confirmar la transacción. */
@@ -59,6 +64,32 @@ public class DocumentRepositoryAdapter implements DocumentRepository {
 	@Override
 	public void delete(UUID id, UUID companyId) {
 		springDataRepository.deleteByIdAndCompanyId(id, companyId);
+	}
+
+	/**
+	 * Transacción propia (o la del llamador): al confirmarse, el documento queda en PROCESSING para todos y
+	 * el resto del procesamiento corre fuera de ella.
+	 */
+	@Override
+	@Transactional
+	public Optional<Document> claimNextPending() {
+		// refresh: si el documento ya estaba cargado en esta transacción, Hibernate devuelve esa instancia sin el
+		// estado que dejó el UPDATE.
+		return springDataRepository.claimNextPending().stream().findFirst().map(entity -> {
+			entityManager.refresh(entity);
+			return DocumentMapper.toDomain(entity);
+		});
+	}
+
+	@Override
+	public List<Document> findStaleProcessing(Instant olderThan) {
+		return springDataRepository.findByStatusAndProcessingStartedAtBefore(DocumentStatus.PROCESSING, olderThan)
+				.stream().map(DocumentMapper::toDomain).toList();
+	}
+
+	@Override
+	public Optional<Document> findById(UUID id) {
+		return springDataRepository.findById(id).map(DocumentMapper::toDomain);
 	}
 
 	/** Siempre filtra por empresa; estado y texto se aplican solo si vienen informados. */

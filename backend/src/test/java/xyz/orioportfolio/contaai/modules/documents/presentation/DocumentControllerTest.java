@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -38,16 +39,22 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import xyz.orioportfolio.contaai.modules.documents.application.command.DeleteDocumentCommand;
+import xyz.orioportfolio.contaai.modules.documents.application.command.ReprocessDocumentCommand;
 import xyz.orioportfolio.contaai.modules.documents.application.command.UploadDocumentCommand;
 import xyz.orioportfolio.contaai.modules.documents.application.query.GetDocumentQuery;
+import xyz.orioportfolio.contaai.modules.documents.application.query.ListDocumentChunksQuery;
 import xyz.orioportfolio.contaai.modules.documents.application.query.ListDocumentsQuery;
+import xyz.orioportfolio.contaai.modules.documents.application.result.DocumentChunkResult;
 import xyz.orioportfolio.contaai.modules.documents.application.result.DocumentContent;
 import xyz.orioportfolio.contaai.modules.documents.application.result.DocumentResult;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.DeleteDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.DownloadDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.GetDocumentByIdUseCase;
+import xyz.orioportfolio.contaai.modules.documents.application.usecase.ListDocumentChunksUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.ListDocumentsUseCase;
+import xyz.orioportfolio.contaai.modules.documents.application.usecase.ReprocessDocumentUseCase;
 import xyz.orioportfolio.contaai.modules.documents.application.usecase.UploadDocumentUseCase;
+import xyz.orioportfolio.contaai.modules.documents.domain.exception.DocumentNotFailedException;
 import xyz.orioportfolio.contaai.modules.documents.domain.exception.DocumentNotFoundException;
 import xyz.orioportfolio.contaai.modules.documents.domain.exception.FileContentMismatchException;
 import xyz.orioportfolio.contaai.modules.documents.domain.model.FileType;
@@ -83,6 +90,12 @@ class DocumentControllerTest {
 
 	@MockitoBean
 	private DeleteDocumentUseCase deleteDocument;
+
+	@MockitoBean
+	private ReprocessDocumentUseCase reprocessDocument;
+
+	@MockitoBean
+	private ListDocumentChunksUseCase listDocumentChunks;
 
 	@Test
 	void upload_manager_responde201ConElDocumentoPendiente() throws Exception {
@@ -211,6 +224,64 @@ class DocumentControllerTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
 		verifyNoInteractions(deleteDocument);
+	}
+
+	@Test
+	void reprocess_manager_responde202ConElDocumentoPendiente() throws Exception {
+		UUID id = UUID.randomUUID();
+		when(reprocessDocument.execute(new ReprocessDocumentCommand(COMPANY_ID, id))).thenReturn(result("a.pdf"));
+
+		mockMvc.perform(post("/api/v1/documents/{id}/reprocess", id).with(as("MANAGER")))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.status").value("PENDING"));
+	}
+
+	@Test
+	void reprocess_noFallido_responde409() throws Exception {
+		UUID id = UUID.randomUUID();
+		when(reprocessDocument.execute(any())).thenThrow(new DocumentNotFailedException(id));
+
+		mockMvc.perform(post("/api/v1/documents/{id}/reprocess", id).with(as("ADMIN")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FAILED"));
+	}
+
+	@Test
+	void reprocess_user_responde403() throws Exception {
+		mockMvc.perform(post("/api/v1/documents/{id}/reprocess", UUID.randomUUID()).with(as("USER")))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+		verifyNoInteractions(reprocessDocument);
+	}
+
+	@Test
+	void chunks_user_devuelveLaPaginaDeChunks() throws Exception {
+		UUID id = UUID.randomUUID();
+		PageQuery page = PageQuery.of(1, 5);
+		DocumentChunkResult chunk = new DocumentChunkResult(UUID.randomUUID(), 5, 2, 120, "Texto del chunk");
+		when(listDocumentChunks.execute(new ListDocumentChunksQuery(COMPANY_ID, id, page)))
+				.thenReturn(PageResult.of(List.of(chunk), page, 6));
+
+		mockMvc.perform(get("/api/v1/documents/{id}/chunks?page=1&size=5", id).with(as("USER")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.content[0].id").value(chunk.id().toString()))
+				.andExpect(jsonPath("$.content[0].chunkIndex").value(5))
+				.andExpect(jsonPath("$.content[0].pageNumber").value(2))
+				.andExpect(jsonPath("$.content[0].tokenCount").value(120))
+				.andExpect(jsonPath("$.content[0].content").value("Texto del chunk"))
+				.andExpect(jsonPath("$.content[0].embedding").doesNotExist())
+				.andExpect(jsonPath("$.totalElements").value(6))
+				.andExpect(jsonPath("$.totalPages").value(2));
+	}
+
+	@Test
+	void chunks_documentoDeOtraEmpresa_responde404() throws Exception {
+		UUID id = UUID.randomUUID();
+		when(listDocumentChunks.execute(any())).thenThrow(new DocumentNotFoundException(id));
+
+		mockMvc.perform(get("/api/v1/documents/{id}/chunks", id).with(as("USER")))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"));
 	}
 
 	private static MockMultipartFile pdf(String filename) {
