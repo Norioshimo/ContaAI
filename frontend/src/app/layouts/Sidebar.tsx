@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { BuildingIcon, HouseIcon, UsersIcon } from 'lucide-react'
+import { BuildingIcon, FileTextIcon, HouseIcon, UsersIcon } from 'lucide-react'
 import { useSessionStore } from '@/stores/session.store'
 import type { Role } from '@/types/session'
 
 const ITEMS = [
   { to: '/', label: 'Inicio', icon: HouseIcon, roles: ['ADMIN', 'MANAGER', 'USER'] },
+  { to: '/documentos', label: 'Documentos', icon: FileTextIcon, roles: ['ADMIN', 'MANAGER', 'USER'] },
   { to: '/empresa', label: 'Mi empresa', icon: BuildingIcon, roles: ['ADMIN', 'MANAGER', 'USER'] },
   { to: '/usuarios', label: 'Usuarios', icon: UsersIcon, roles: ['ADMIN'] },
   { to: '/admin/empresas', label: 'Empresas', icon: BuildingIcon, roles: ['SUPER_ADMIN'] },

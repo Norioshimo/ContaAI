@@ -22,7 +22,11 @@ import {
   AdminCompaniesPage,
   AdminCompanyDetailPage,
   UsersPage,
+  DocumentsPage,
+  DocumentDetailPage,
 } from '@/app/router/pages'
+// Directo al schema: importarlo desde el index metería las páginas en el bundle inicial.
+import { documentSearchSchema } from '@/features/documents/schemas/document.schema'
 import { safeRedirect } from '@/lib/navigation'
 import { queryClient } from '@/lib/query-client'
 import { useSessionStore } from '@/stores/session.store'
@@ -94,6 +98,21 @@ const usersRoute = createRoute({
   component: UsersPage,
 })
 
+const documentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/documentos',
+  validateSearch: (search: Record<string, unknown>) => documentSearchSchema.parse(search),
+  beforeLoad: ({ location }) => requireRole(location.href, COMPANY_ROLES),
+  component: DocumentsPage,
+})
+
+const documentDetailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/documentos/$documentId',
+  beforeLoad: ({ location }) => requireRole(location.href, COMPANY_ROLES),
+  component: DocumentDetailPage,
+})
+
 const adminCompaniesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/empresas',
@@ -116,6 +135,8 @@ export const router = createRouter({
       dashboardRoute,
       companyRoute,
       usersRoute,
+      documentsRoute,
+      documentDetailRoute,
       adminCompaniesRoute,
       adminCompanyDetailRoute,
     ]),

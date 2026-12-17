@@ -18,3 +18,9 @@ export const AdminCompanyDetailPage = lazy(() =>
   import('@/features/companies').then((m) => ({ default: m.AdminCompanyDetailPage })),
 )
 export const UsersPage = lazy(() => import('@/features/users').then((m) => ({ default: m.UsersPage })))
+export const DocumentsPage = lazy(() =>
+  import('@/features/documents').then((m) => ({ default: m.DocumentsPage })),
+)
+export const DocumentDetailPage = lazy(() =>
+  import('@/features/documents').then((m) => ({ default: m.DocumentDetailPage })),
+)
