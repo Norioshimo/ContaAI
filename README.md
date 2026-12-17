@@ -1,6 +1,33 @@
 # ContaAI
 
-Estructura:
+Asistente para empresas que responde preguntas sobre sus propios documentos (RAG) e indica en qué
+documento y página se basa cada respuesta.
+
+## Cómo funciona
+
+### 1. Cargar documentos
+
+Cada documento se procesa en segundo plano: se extrae su texto, se divide en fragmentos y se generan sus
+embeddings con Gemini. Cuando queda en estado **Procesado** ya se puede consultar.
+
+![Listado de documentos con su estado de procesamiento](docs/images/documentos.png)
+
+### 2. Preguntar al asistente
+
+El asistente busca los fragmentos más parecidos a la pregunta, solo entre los documentos de la empresa, y
+responde a partir de ellos. Debajo de cada respuesta aparecen las fuentes, con documento y página, y las
+conversaciones quedan guardadas en el historial.
+
+![Respuesta del asistente con sus fuentes](docs/images/asistente.png)
+
+### 3. Qué se guarda en la base
+
+Los fragmentos y sus vectores se guardan en `document_chunk`; las preguntas y respuestas, en
+`conversation` y `message`, y las fuentes de cada respuesta, en `message_source`.
+
+<img src="docs/images/tablas.png" alt="Tablas de la base de datos" width="216">
+
+## Estructura
 
 - `frontend/` – aplicación frontend (React + Vite + Tailwind, ver [frontend/README.md](frontend/README.md))
 - `backend/` – aplicación backend (Spring Boot, ver [backend/README.md](backend/README.md))
