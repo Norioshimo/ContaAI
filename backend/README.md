@@ -46,6 +46,34 @@ La aplicación queda en `http://localhost:8080`. Para comprobar que está arriba
 
 Para detenerla: `Ctrl+C`.
 
+## Primer acceso
+
+La migración `V3__seed_super_admin.sql` crea el super-administrador inicial:
+
+| Campo      | Valor                      |
+|------------|----------------------------|
+| Email      | `superadmin@contaai.local` |
+| Contraseña | `CambiarEsta2026`          |
+
+Esta contraseña es pública (está en este README), así que **hay que cambiarla al instalar**. El
+backend lo exige: hasta que se cambie, el access token lleva `pwd: true` y la API responde
+`403 PASSWORD_CHANGE_REQUIRED` en todo lo que no sea `me`, `change-password`, `refresh` o `logout`.
+
+```bash
+# 1. Login: devuelve el accessToken y deja la cookie refresh_token
+curl -i -c cookies.txt -H "Content-Type: application/json" \
+  -d '{"email":"superadmin@contaai.local","password":"CambiarEsta2026"}' \
+  http://localhost:8080/api/v1/auth/login
+
+# 2. Cambiar la contraseña (mínimo 8 caracteres, con al menos una letra y un número)
+curl -i -b cookies.txt -H "Authorization: Bearer <accessToken>" -H "Content-Type: application/json" \
+  -d '{"currentPassword":"CambiarEsta2026","newPassword":"<nueva contraseña>"}' \
+  http://localhost:8080/api/v1/auth/change-password
+
+# 3. Renovar la sesión: el nuevo accessToken ya no lleva pwd
+curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:8080/api/v1/auth/refresh
+```
+
 ## Configuración
 
 Toda la configuración está en un único `.env` en la **raíz del proyecto**, que usan Docker Compose,
@@ -64,6 +92,10 @@ cp .env.template .env
 | `DB_USERNAME` | vacío           | Usuario              |
 | `DB_PASSWORD` | vacío           | Contraseña           |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por CORS, separados por comas. Sin la variable no se permite ninguno |
+| `JWT_SECRET`  | vacío           | Clave HS256 de los JWT, en Base64 y de al menos 32 bytes. **Sin ella el backend no arranca**. Generar con `openssl rand -base64 32` |
+| `JWT_ACCESS_TTL` | `PT15M`      | Duración del access token (ISO-8601) |
+| `JWT_REFRESH_TTL` | `P7D`       | Duración del refresh token y de su cookie (ISO-8601) |
+| `REFRESH_COOKIE_SECURE` | `false` | Marca la cookie `refresh_token` como `Secure`. Poner `true` en producción (HTTPS) |
 
 - `.env` está ignorado por git. No hay usuario ni contraseña por defecto.
 - Formato `CLAVE=valor`, sin comillas.

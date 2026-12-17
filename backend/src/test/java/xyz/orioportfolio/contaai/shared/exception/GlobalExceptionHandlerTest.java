@@ -55,6 +55,15 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
+	void unauthorized_responde401() throws Exception {
+		mockMvc.perform(get("/test/unauthorized"))
+				.andExpect(status().isUnauthorized())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+				.andExpect(jsonPath("$.detail").value("Credenciales inválidas"));
+	}
+
+	@Test
 	void domainExceptionDirecta_responde422() throws Exception {
 		mockMvc.perform(get("/test/domain"))
 				.andExpect(status().isUnprocessableContent())
@@ -98,6 +107,11 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/test/forbidden")
 		void forbidden() {
 			throw new ForbiddenException("COMPANY_ACCESS_DENIED", "Sin acceso a la empresa.");
+		}
+
+		@GetMapping("/test/unauthorized")
+		void unauthorized() {
+			throw new UnauthorizedException("INVALID_CREDENTIALS", "Credenciales inválidas");
 		}
 
 		@GetMapping("/test/domain")
