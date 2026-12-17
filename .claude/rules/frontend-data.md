@@ -11,7 +11,8 @@ Flujo: componente → hook (TanStack Query) → service (axios) → `/api/v1/...
 
 ## Services (`features/<f>/services/company.service.ts`)
 - Usar siempre `http` de `@/lib/http` (baseURL ya incluye `/api/v1`), con rutas relativas como `http.post('/companies', body)`.
-- Desenvuelven `ApiResponse<T>` y devuelven `T` tipado. Sin estado ni hooks.
+- Devuelven `T` tipado (`response.data`: el backend no usa envoltorio). Sin estado ni hooks.
+- Los errores llegan como `ProblemDetail` (`application/problem+json`): `{ status, title, detail, code, errors? }`. Se decide por `code`, nunca por el texto.
 
 ## Hooks (`features/<f>/hooks/use-companies.ts`)
 - `useQuery` / `useMutation` con claves de una fábrica: `companyKeys.all`, `companyKeys.detail(id)`.
@@ -24,7 +25,7 @@ Flujo: componente → hook (TanStack Query) → service (axios) → `/api/v1/...
 - `types/` contiene los tipos de respuesta del API (espejo de los DTO `*Response`).
 
 ## Formularios
-React Hook Form + `zodResolver(schema)`. Los errores de campo del backend (`ApiError.fields`) se aplican con `setError`.
+React Hook Form + `zodResolver(schema)`. Los errores de campo del backend (`errors` del `ProblemDetail`) se aplican con `setError`.
 
 ## Estado
 - Datos del servidor: solo en TanStack Query (no se copian a Zustand).

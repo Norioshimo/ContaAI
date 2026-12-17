@@ -1,6 +1,6 @@
 # ContaAI – Backend
 
-API con Spring Boot 4.2.0, Java 17, Spring Data JPA y PostgreSQL. Se compila con el Maven Wrapper incluido (no hace falta instalar Maven).
+API con Spring Boot 4.2.0, Java 17, Spring Data JPA, Flyway y PostgreSQL con pgvector. Se compila con el Maven Wrapper incluido (no hace falta instalar Maven).
 
 Por ahora el backend **no corre en Docker**: se levanta desde la línea de comandos. Solo la base de datos usa Docker.
 
@@ -41,7 +41,8 @@ Por ahora el backend **no corre en Docker**: se levanta desde la línea de coman
    mvn spring-boot:run
    ```
 
-La aplicación queda en `http://localhost:8080`. Todavía no hay endpoints, así que responde `404`.
+La aplicación queda en `http://localhost:8080`. Para comprobar que está arriba:
+`GET http://localhost:8080/actuator/health` (es el único endpoint de Actuator expuesto).
 
 Para detenerla: `Ctrl+C`.
 
@@ -62,7 +63,7 @@ cp .env.template .env
 | `DB_NAME`     | `contaai`       | Nombre de la base    |
 | `DB_USERNAME` | vacío           | Usuario              |
 | `DB_PASSWORD` | vacío           | Contraseña           |
-| `DB_DDL_AUTO` | `update`        | Sincronización (ver abajo) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Orígenes permitidos por CORS, separados por comas. Sin la variable no se permite ninguno |
 
 - `.env` está ignorado por git. No hay usuario ni contraseña por defecto.
 - Formato `CLAVE=valor`, sin comillas.
@@ -70,23 +71,51 @@ cp .env.template .env
   existe, cambiar `.env` no los cambia: hay que cambiarlos también en PostgreSQL (`ALTER USER`).
 - Si cambia `SERVER_PORT`, actualizar `VITE_API_URL` en `frontend/.env`.
 
-## Sincronización de la base (Hibernate)
+## Esquema de la base (Flyway)
 
-Hibernate ajusta las tablas a las entidades al arrancar la aplicación, según `DB_DDL_AUTO` en `.env`:
+El esquema lo manejan las migraciones de Flyway en `src/main/resources/db/migration/`, que se aplican
+solas al arrancar el backend. Flyway registra las aplicadas en la tabla `flyway_schema_history`.
+Hibernate está fijo en `ddl-auto=validate`: no crea ni cambia tablas, solo falla al arrancar si las
+entidades no coinciden con el esquema.
 
-| Valor      | Qué hace al arrancar                                           |
-|------------|----------------------------------------------------------------|
-| `update`   | Crea las tablas y columnas que faltan                          |
-| `validate` | No modifica nada; falla si las tablas no coinciden             |
-| `none`     | No sincroniza ni comprueba (valor si la variable no está)      |
+Para agregar una migración:
 
-`update` **no** borra ni renombra tablas o columnas, ni cambia el tipo de las existentes. Al renombrar
-un campo se crea una columna nueva vacía y la anterior queda con sus datos. Esos cambios se hacen a
-mano en PostgreSQL. No usar `update` en producción.
+1. Crear un archivo `V{n}__{descripcion}.sql` en `src/main/resources/db/migration/`, con `n` el
+   siguiente número libre (p. ej. `V2__crear_company.sql`).
+2. Escribir el SQL siguiendo las convenciones: tablas y columnas en inglés, `snake_case` y singular;
+   claves `uuid DEFAULT gen_random_uuid()`; fechas `timestamptz` con `created_at` y `updated_at`
+   `DEFAULT now()`; enumeraciones como `varchar(20)` con `CHECK (... IN (...))`.
+3. Arrancar el backend: Flyway la aplica y Hibernate valida las entidades contra el resultado.
+
+**Nunca editar una migración ya aplicada**: Flyway compara su checksum y el backend no arranca. Los
+cambios se hacen con una migración nueva.
+
+Si `database/` tiene tablas de antes de Flyway (creadas por Hibernate `update`) y Flyway se niega a
+migrar porque el esquema no está vacío, detener PostgreSQL, borrar el contenido de `database/` (son
+datos de desarrollo) y volver a levantarlo.
+
+## Errores de la API
+
+Todo error responde `application/problem+json` (`ProblemDetail`, RFC 9457) con una propiedad `code`
+estable; en los errores de validación también va `errors` con el mensaje por campo:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "La solicitud tiene campos inválidos.",
+  "instance": "/api/v1/companies",
+  "code": "VALIDATION_ERROR",
+  "errors": { "email": "no debe estar vacío" }
+}
+```
 
 ## Pruebas y empaquetado
 
-En Linux / macOS / Git Bash reemplazar `.\mvnw.cmd` por `sh mvnw`. Las pruebas necesitan la base de datos levantada.
+En Linux / macOS / Git Bash reemplazar `.\mvnw.cmd` por `sh mvnw`. Las pruebas **necesitan Docker
+encendido**: levantan su propio PostgreSQL con pgvector en un contenedor temporal (Testcontainers), así
+que no usan ni modifican la base de desarrollo `contaai-postgres`.
 
 ```powershell
 .\mvnw.cmd test

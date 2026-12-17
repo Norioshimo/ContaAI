@@ -10,14 +10,15 @@ Solo contiene código técnico reutilizable por todos los módulos. Nunca contie
 
 - `config/`: beans globales (CORS, OpenAPI `@Bean OpenAPI`, Jackson).
 - `security/`: filtros, JWT y `SecurityConfig` (los casos de uso de login viven en `modules/auth`).
-- `exception/`: `DomainException` y `NotFoundException extends DomainException` (las dos son Java puro, porque las usa el dominio) y `GlobalExceptionHandler` (`@RestControllerAdvice`).
-- `response/`: `ApiResponse<T>(boolean success, T data, ApiError error)` y `ApiError(String code, String message, List<FieldError> fields)`.
+- `exception/`: `DomainException(String code, String message)` y sus subclases `NotFoundException`, `ConflictException` y `ForbiddenException` (todas Java puro, porque las usa el dominio) y `GlobalExceptionHandler` (`@RestControllerAdvice` que extiende `ResponseEntityExceptionHandler`).
 - `util/` y `constants/`: helpers sin estado.
 
 ## Manejo centralizado de errores
-- `MethodArgumentNotValidException` → 400 con `fields`.
-- `NotFoundException` → 404.
-- `DomainException` → 409 o 422 con un `code` estable (`COMPANY_ALREADY_EXISTS`).
-- `Exception` → 500 sin exponer el stack trace.
+Todo error sale como `ProblemDetail` (RFC 9457, `application/problem+json`) con la propiedad `code` estable:
 
-Todas las respuestas, de éxito o de error, usan `ApiResponse` para que el frontend tenga un solo formato.
+- `MethodArgumentNotValidException` → 400, `code: VALIDATION_ERROR` y `errors: { campo: mensaje }`.
+- `NotFoundException` → 404, `ConflictException` → 409, `ForbiddenException` → 403, otra `DomainException` → 422; el `code` es el de la excepción (`COMPANY_ALREADY_EXISTS`).
+- Errores propios de Spring MVC → su status, con `code` igual al nombre del status (`NOT_FOUND`).
+- `Exception` → 500, `code: INTERNAL_ERROR`, sin exponer el stack trace.
+
+Las respuestas de éxito no llevan envoltorio: devuelven el DTO directo.

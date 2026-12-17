@@ -27,6 +27,6 @@ Módulos previstos: `auth`, `users`, `companies`, `documents`, `chat`.
 
 ## Configuración
 - `application.properties` + `.env` de la raíz. No usar `application.yml`.
-- Esquema: `spring.jpa.hibernate.ddl-auto` según `DB_DDL_AUTO`. Si se agrega Liquibase, los changelogs irán en `src/main/resources/db/changelog/`.
+- Esquema: lo maneja Flyway con migraciones en `src/main/resources/db/migration/` (`V{n}__{descripcion}.sql`); nunca se edita una migración ya aplicada. Hibernate queda fijo en `ddl-auto=validate`. No se usa Liquibase.
 
 Detalle por capa: `backend-domain.md`, `backend-application.md`, `backend-infrastructure.md`, `backend-presentation.md` y `backend-shared.md`.

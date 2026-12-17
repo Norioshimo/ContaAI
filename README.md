@@ -43,7 +43,9 @@ El backend queda en `http://localhost:8080`.
 
 El frontend queda en `http://localhost:5173`.
 
-## Base de datos (PostgreSQL 18)
+## Base de datos (PostgreSQL 18 + pgvector)
+
+Usa la imagen `pgvector/pgvector:pg18`: PostgreSQL 18 con la extensión `vector` disponible.
 
 Levantar:
 
@@ -65,8 +67,8 @@ docker compose logs -f postgres
 
 Usuario, contraseña, base y puerto se toman del `.env` de la raíz.
 
-Las tablas se sincronizan con las entidades al arrancar el backend (Hibernate), según `DB_DDL_AUTO`
-en `.env`: `update`, `validate` o `none`. Detalles y límites en
-[backend/README.md](backend/README.md#sincronización-de-la-base-hibernate).
+El esquema lo crean las migraciones de Flyway al arrancar el backend (la primera crea la extensión
+`vector`). Hibernate solo valida que las entidades coincidan con las tablas. Cómo agregar una
+migración en [backend/README.md](backend/README.md#esquema-de-la-base-flyway).
 
 > Nota: PostgreSQL 18 usa `/var/lib/postgresql` como punto de montaje (los datos quedan en `database/18/docker`).

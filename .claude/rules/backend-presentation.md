@@ -12,8 +12,8 @@ Recibe HTTP, valida la entrada, llama a un caso de uso y responde con DTO.
 - DTO como `record`: `CreateCompanyRequest`, `CompanyResponse`. Son independientes de las entidades JPA y de dominio.
 - Validación con Jakarta Validation en el request (`@NotBlank`, `@Size`, `@Email`) y `@Valid @RequestBody` en el controller.
 - El controller no tiene lógica: request → command (`request.toCommand()`) → `useCase.execute` → `CompanyResponse.from(result)`.
-- Respuestas con el envoltorio `ApiResponse<T>` de `shared/response`; el status lo define `ResponseEntity` (201 al crear, 204 al borrar).
-- Sin try/catch: los errores los maneja el `GlobalExceptionHandler`.
+- Respuestas sin envoltorio: el cuerpo es el DTO (o la lista de DTO); el status lo define `ResponseEntity` (201 al crear, 204 al borrar).
+- Sin try/catch: los errores los maneja el `GlobalExceptionHandler` y salen como `ProblemDetail` con `code`.
 - Documentar con OpenAPI: `@Tag` en la clase y `@Operation(summary = "...")` por endpoint.
 - Prohibido importar `infrastructure` y `jakarta.persistence`.
 

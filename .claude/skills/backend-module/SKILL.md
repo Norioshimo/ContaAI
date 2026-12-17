@@ -20,7 +20,7 @@ Sigue las reglas `.claude/rules/backend-*.md`, que se cargan al editar `backend/
 6. `presentation/<Entidad>Controller.java` (`/api/v1/<modulo>`, POST + GET `/{id}`) y `presentation/dto/Create<Entidad>Request.java`, `<Entidad>Response.java`.
 
 ## Si aún no existe `shared/`
-Crear lo mínimo: `shared/exception/{DomainException,NotFoundException,GlobalExceptionHandler}` y `shared/response/{ApiResponse,ApiError}`, según `backend-shared.md`.
+Crear lo mínimo: `shared/exception/{DomainException,NotFoundException,ConflictException,ForbiddenException,GlobalExceptionHandler}`, según `backend-shared.md`.
 
 ## Tests (en `backend/src/test/java/.../modules/<modulo>/`)
 - Unitario de `Create<Entidad>UseCase` con el puerto mockeado.
