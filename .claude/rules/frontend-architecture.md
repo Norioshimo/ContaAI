@@ -13,7 +13,7 @@ src/
   hooks/ lib/ services/ stores/ types/ utils/   solo lo compartido
 ```
 
-Features previstas: `auth`, `users`, `companies`, `documents`, `chat`.
+Features previstas: `auth`, `users`, `companies`, `dashboard`, `documents`, `chat`.
 
 ## Reglas
 - El código de una feature vive en su carpeta. Solo se sube a las carpetas globales cuando lo usan 2 o más features.
@@ -23,7 +23,7 @@ Features previstas: `auth`, `users`, `companies`, `documents`, `chat`.
 - Imports con alias `@/`; sin rutas relativas `../../`.
 - Estilos: Tailwind + `cn()` de `@/lib/utils`; componentes visuales de shadcn (`bunx shadcn add <c>`).
 
-## Estado actual (pendiente de migrar)
-`src/router.tsx` y `src/pages/home.tsx` deben moverse a `app/router/` y a una feature o `app/layouts/` cuando se toquen.
+## Estado actual
+Existen `auth`, `users`, `companies` y `dashboard` (inicio provisional). El router está en `app/router/`: las páginas lazy en `pages.ts` y los guards por rol en `guards.ts`.
 
 Datos y formularios: `frontend-data.md`.

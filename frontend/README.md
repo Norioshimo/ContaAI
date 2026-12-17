@@ -98,6 +98,7 @@ El servidor queda visible para cualquiera en la misma red; en redes públicas us
 |              | @hookform/resolvers            | 7.0.22  |
 |              | Zod                            | 4.6.7   |
 | Estado       | Zustand                        | 5.1.0   |
+| UI           | sonner                         | 2.0.8   |
 | Herramientas | rollup-plugin-visualizer       | 7.3.0   |
 |              | vite-imagetools                | 12.0.2  |
 |              | oxlint                         | 1.98.0  |
@@ -106,20 +107,45 @@ El servidor queda visible para cualquiera en la misma red; en redes públicas us
 
 ```
 src/
-  components/ui/   componentes de shadcn
-  hooks/           use-debounce
-  lib/             env (validado con Zod), query-client, utils
-  pages/           páginas, cargadas con React.lazy
-  router.tsx       rutas y Suspense
-  main.tsx         proveedores de Query y Router
+  app/
+    router/      árbol de rutas (index.tsx), páginas lazy (pages.ts) y guards por rol (guards.ts)
+    layouts/     AppLayout, Sidebar, UserMenu, FullScreenLoader
+    providers/   AppProviders (Query y Toaster)
+    App.tsx      muestra el cargador hasta conocer la sesión
+  features/      auth, companies, users, dashboard
+                 cada una con components, hooks, services, schemas, types e index.ts
+  components/    ui (shadcn), forms y common (compartidos)
+  stores/        session.store (Zustand)
+  types/         problem-detail, page, session
+  hooks/ lib/    utilidades compartidas; lib/http.ts es el único cliente HTTP
+  main.tsx       restaura la sesión y monta la app
 ```
+
+Las rutas tienen paths en español (`/usuarios`, `/cambiar-clave`); el código está en inglés.
+
+## Sesión
+
+- El access token vive solo en memoria (`stores/session.store.ts`), nunca en `localStorage`.
+- El refresh token es una cookie `HttpOnly` que solo viaja en `/api/v1/auth/*`.
+- Al cargar la página, `main.tsx` llama a `POST /auth/refresh` para restaurar la sesión.
+- Ante un 401, `lib/http.ts` renueva la sesión y reintenta. Las peticiones concurrentes comparten
+  un solo refresh, porque el backend rota el token. Si falla, se limpia la sesión y se va a `/login`.
+- Con contraseña pendiente de cambio, todas las rutas llevan a `/cambiar-clave`.
+- Con varias pestañas, dos refresh simultáneos pueden cerrar la sesión en una de ellas.
+
+**Producción:** el frontend y el backend deben servirse bajo el mismo sitio (mismo dominio
+registrable), porque la cookie es `SameSite=Lax` y no viaja entre sitios distintos.
 
 ## Guía rápida
 
 - **Componentes:** `bunx shadcn@latest add <componente>`.
-- **Páginas:** crear en `src/pages/` y registrar la ruta en `src/router.tsx` con `lazy()`.
-- **Imports dinámicos:** `await import('...')` para código que no se necesita al inicio.
+- **Páginas:** crear en `features/<f>/components/*Page.tsx`, exportar desde su `index.ts`, agregar el
+  lazy import en `app/router/pages.ts` y la ruta en `app/router/index.tsx`.
+- **Errores:** `handleFormError` en formularios y `toastError` en acciones (`lib/problem-detail.ts`).
+  Se decide por `code`, nunca por el texto. Los errores de las consultas ya muestran un toast.
+- **Formularios:** `FormField` de `components/forms`. Agregar `'use no memo'` al componente: React
+  Compiler no detecta los cambios de `formState` de React Hook Form.
 - **Imágenes:** `import foto from './foto.jpg?w=400&format=webp&imagetools'`.
 - **Debounce:** `useDebounce(valor, 300)`, por ejemplo en búsquedas.
-- **Paginación en servidor:** TanStack Table con `manualPagination` y la página dentro de la `queryKey`.
+- **Paginación en servidor:** la página va dentro de la `queryKey`; ver `UsersPage`.
 - **Caché y prefetch:** `staleTime` de 60 s en `query-client.ts`; `queryClient.prefetchQuery` para adelantar datos.
