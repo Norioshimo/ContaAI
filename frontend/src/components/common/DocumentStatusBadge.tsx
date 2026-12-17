@@ -1,6 +1,7 @@
 import { LoaderCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { DOCUMENT_STATUS_LABELS } from '@/lib/labels'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { DOCUMENT_STATUS_HINTS, DOCUMENT_STATUS_LABELS } from '@/lib/labels'
 import type { DocumentStatus } from '@/types/document-status'
 
 const VARIANTS = {
@@ -12,9 +13,14 @@ const VARIANTS = {
 
 export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
   return (
-    <Badge variant={VARIANTS[status]}>
-      {status === 'PROCESSING' && <LoaderCircleIcon className="animate-spin" />}
-      {DOCUMENT_STATUS_LABELS[status]}
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge variant={VARIANTS[status]} tabIndex={0}>
+          {status === 'PROCESSING' && <LoaderCircleIcon className="animate-spin" />}
+          {DOCUMENT_STATUS_LABELS[status]}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent>{DOCUMENT_STATUS_HINTS[status]}</TooltipContent>
+    </Tooltip>
   )
 }
