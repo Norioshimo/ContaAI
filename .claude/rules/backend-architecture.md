@@ -12,7 +12,7 @@ shared/{config,security,exception,response,util,constants}
 modules/<modulo>/{domain,application,infrastructure,presentation}
 ```
 
-Módulos previstos: `auth`, `users`, `companies`, `documents`, `chat`.
+Módulos previstos: `auth`, `users`, `companies`, `documents`, `chat`, `dashboard`.
 
 ## Regla de dependencias (la hace cumplir `ArchitectureTest`)
 - presentation → application → domain

@@ -18,6 +18,11 @@ public interface ConversationRepository {
 	/** Por {@code updatedAt} descendente. Las conversaciones vienen sin sus mensajes. */
 	PageResult<Conversation> findAllByOwner(UUID userId, UUID companyId, PageQuery query);
 
+	/** Cantidad de conversaciones de todos los usuarios de la empresa. Solo el número, sin contenido. */
+	long countByCompany(UUID companyId);
+
+	long countByOwner(UUID userId, UUID companyId);
+
 	/** Borra la conversación con sus mensajes y fuentes. */
 	void delete(Conversation conversation);
 }

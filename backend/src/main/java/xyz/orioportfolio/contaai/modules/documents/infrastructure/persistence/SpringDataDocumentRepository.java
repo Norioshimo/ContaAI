@@ -20,6 +20,17 @@ interface SpringDataDocumentRepository extends JpaRepository<DocumentJpaEntity, 
 
 	Optional<DocumentJpaEntity> findByCompanyIdAndChecksumSha256(UUID companyId, String checksumSha256);
 
+	@Query("select d.status as status, count(d) as total from DocumentJpaEntity d "
+			+ "where d.companyId = :companyId group by d.status")
+	List<StatusCount> countByStatus(@Param("companyId") UUID companyId);
+
+	interface StatusCount {
+
+		DocumentStatus getStatus();
+
+		long getTotal();
+	}
+
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("delete from DocumentJpaEntity d where d.id = :id and d.companyId = :companyId")
 	int deleteByIdAndCompanyId(@Param("id") UUID id, @Param("companyId") UUID companyId);

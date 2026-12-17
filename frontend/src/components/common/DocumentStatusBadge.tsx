@@ -1,7 +1,7 @@
 import { LoaderCircleIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { STATUS_LABELS } from '@/features/documents/components/format'
-import type { DocumentStatus } from '@/features/documents/types/document.types'
+import { DOCUMENT_STATUS_LABELS } from '@/lib/labels'
+import type { DocumentStatus } from '@/types/document-status'
 
 const VARIANTS = {
   PENDING: 'secondary',
@@ -14,7 +14,7 @@ export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
   return (
     <Badge variant={VARIANTS[status]}>
       {status === 'PROCESSING' && <LoaderCircleIcon className="animate-spin" />}
-      {STATUS_LABELS[status]}
+      {DOCUMENT_STATUS_LABELS[status]}
     </Badge>
   )
 }

@@ -4,8 +4,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
@@ -59,6 +61,13 @@ public class DocumentRepositoryAdapter implements DocumentRepository {
 				PageRequest.of(query.page(), query.size(), NEWEST_FIRST));
 		return PageResult.of(page.getContent().stream().map(DocumentMapper::toDomain).toList(), query,
 				page.getTotalElements());
+	}
+
+	@Override
+	public Map<DocumentStatus, Long> countByStatus(UUID companyId) {
+		return springDataRepository.countByStatus(companyId).stream()
+				.collect(Collectors.toMap(SpringDataDocumentRepository.StatusCount::getStatus,
+						SpringDataDocumentRepository.StatusCount::getTotal));
 	}
 
 	@Override

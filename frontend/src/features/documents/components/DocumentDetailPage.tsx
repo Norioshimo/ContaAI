@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
+import { DocumentStatusBadge } from '@/components/common/DocumentStatusBadge'
 import { PageHeader } from '@/components/common/PageHeader'
 import {
   AlertDialog,
@@ -16,11 +17,11 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime } from '@/lib/format-date'
 import { getProblem, toastError } from '@/lib/problem-detail'
 import { useSessionStore } from '@/stores/session.store'
 import { ChunkViewer } from '@/features/documents/components/ChunkViewer'
-import { DocumentStatusBadge } from '@/features/documents/components/DocumentStatusBadge'
-import { formatDateTime, formatFileSize } from '@/features/documents/components/format'
+import { formatFileSize } from '@/features/documents/components/format'
 import {
   useDeleteDocument,
   useDocument,

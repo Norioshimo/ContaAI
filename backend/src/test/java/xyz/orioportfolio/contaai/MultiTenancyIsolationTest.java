@@ -104,6 +104,28 @@ class MultiTenancyIsolationTest {
 	}
 
 	@Test
+	void dashboardDeA_noCambiaAlCargarDocumentosNiConversarEnB() throws Exception {
+		String before = stats(tokenA);
+
+		mockMvc.perform(multipart("/api/v1/documents")
+				.file(new MockMultipartFile("file", "Balance B.pdf", "application/pdf",
+						DocumentSamples.pdf("empresa B " + UUID.randomUUID())))
+				.header(HttpHeaders.AUTHORIZATION, api.bearerOf(adminB)))
+				.andExpect(status().isCreated());
+		mockMvc.perform(post("/api/v1/conversations").header(HttpHeaders.AUTHORIZATION, api.bearerOf(userB)))
+				.andExpect(status().isCreated());
+
+		assertThat(stats(tokenA)).isEqualTo(before);
+		assertThat((int) JsonPath.read(stats(api.bearerOf(adminB)), "$.documents.total")).isEqualTo(1);
+	}
+
+	private String stats(String token) throws Exception {
+		return ApiTestSupport.body(mockMvc.perform(get("/api/v1/stats").header(HttpHeaders.AUTHORIZATION, token))
+				.andExpect(status().isOk())
+				.andReturn());
+	}
+
+	@Test
 	void conversaciones_soloLasAccedeSuDueno() throws Exception {
 		SeededUser otherA = api.insertUser(userA.companyId(), "USER");
 		String owner = api.bearerOf(userA);

@@ -2,6 +2,7 @@ package xyz.orioportfolio.contaai.modules.documents.domain.port;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,6 +27,9 @@ public interface DocumentRepository {
 	 * (texto dentro del nombre, sin distinguir mayúsculas) se aplican solo si vienen informados.
 	 */
 	PageResult<Document> search(UUID companyId, DocumentStatus status, String q, PageQuery page);
+
+	/** Cantidad de documentos de la empresa en cada estado; los estados sin documentos no aparecen. */
+	Map<DocumentStatus, Long> countByStatus(UUID companyId);
 
 	/** Borra el documento de la empresa; no hace nada si no existe o es de otra empresa. */
 	void delete(UUID id, UUID companyId);

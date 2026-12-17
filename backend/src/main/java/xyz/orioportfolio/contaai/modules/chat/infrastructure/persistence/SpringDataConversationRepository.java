@@ -16,6 +16,10 @@ interface SpringDataConversationRepository extends JpaRepository<ConversationJpa
 
 	Page<ConversationJpaEntity> findByUserIdAndCompanyId(UUID userId, UUID companyId, Pageable pageable);
 
+	long countByCompanyId(UUID companyId);
+
+	long countByUserIdAndCompanyId(UUID userId, UUID companyId);
+
 	/** Borrado directo: los mensajes y las fuentes se van por el ON DELETE CASCADE de la base. */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("delete from ConversationJpaEntity c where c.id = :id and c.userId = :userId and c.companyId = :companyId")

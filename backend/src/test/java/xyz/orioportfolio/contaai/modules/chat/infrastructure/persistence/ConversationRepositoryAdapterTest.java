@@ -100,6 +100,18 @@ class ConversationRepositoryAdapterTest {
 	}
 
 	@Test
+	void cuentaLasDeLaEmpresaYLasDelDueno() {
+		adapter.save(Conversation.start(company, user, NOW));
+		adapter.save(Conversation.start(company, user, NOW));
+		adapter.save(Conversation.start(company, otherUser, NOW));
+
+		assertThat(adapter.countByCompany(company)).isEqualTo(3);
+		assertThat(adapter.countByOwner(user, company)).isEqualTo(2);
+		assertThat(adapter.countByCompany(UUID.randomUUID())).isZero();
+		assertThat(adapter.countByOwner(user, UUID.randomUUID())).isZero();
+	}
+
+	@Test
 	void delete_borraMensajesYFuentesEnCascada() {
 		Conversation conversation = Conversation.start(company, user, NOW);
 		conversation.addExchange("P", "R", true,

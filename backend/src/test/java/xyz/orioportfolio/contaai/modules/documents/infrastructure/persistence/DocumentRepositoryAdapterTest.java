@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -87,6 +88,16 @@ class DocumentRepositoryAdapterTest {
 		adapter.save(document(companyB, userB, "a.pdf", checksum('3'), NOW));
 
 		assertThat(adapter.findByChecksum(companyB, checksum('3'))).isPresent();
+	}
+
+	@Test
+	void countByStatus_cuentaSoloLosDeLaEmpresa() {
+		adapter.save(document(companyA, userA, "a.pdf", checksum('a'), NOW));
+		adapter.save(document(companyA, userA, "b.pdf", checksum('b'), NOW));
+		adapter.save(document(companyB, userB, "c.pdf", checksum('c'), NOW));
+
+		assertThat(adapter.countByStatus(companyA)).containsExactly(Map.entry(DocumentStatus.PENDING, 2L));
+		assertThat(adapter.countByStatus(UUID.randomUUID())).isEmpty();
 	}
 
 	@Test

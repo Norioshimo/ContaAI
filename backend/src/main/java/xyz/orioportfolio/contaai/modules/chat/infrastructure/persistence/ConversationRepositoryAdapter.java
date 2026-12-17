@@ -73,6 +73,16 @@ public class ConversationRepositoryAdapter implements ConversationRepository {
 	}
 
 	@Override
+	public long countByCompany(UUID companyId) {
+		return springDataRepository.countByCompanyId(companyId);
+	}
+
+	@Override
+	public long countByOwner(UUID userId, UUID companyId) {
+		return springDataRepository.countByUserIdAndCompanyId(userId, companyId);
+	}
+
+	@Override
 	@Transactional
 	public void delete(Conversation conversation) {
 		springDataRepository.deleteOwned(conversation.id(), conversation.userId(), conversation.companyId());

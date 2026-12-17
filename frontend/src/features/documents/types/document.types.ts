@@ -1,6 +1,6 @@
-// Espejo de DocumentResponse y DocumentChunkResponse.
-export type DocumentStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
+import type { DocumentStatus } from '@/types/document-status'
 
+// Espejo de DocumentResponse y DocumentChunkResponse.
 export interface DocumentItem {
   id: string
   filename: string

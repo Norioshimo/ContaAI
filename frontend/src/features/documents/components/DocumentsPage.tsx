@@ -1,6 +1,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
 import { useEffect, useEffectEvent, useState } from 'react'
+import { DocumentStatusBadge } from '@/components/common/DocumentStatusBadge'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Pagination } from '@/components/common/Pagination'
 import { Button } from '@/components/ui/button'
@@ -15,17 +16,15 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useDebounce } from '@/hooks/use-debounce'
+import { formatDateTime } from '@/lib/format-date'
+import { DOCUMENT_STATUS_LABELS } from '@/lib/labels'
 import { useSessionStore } from '@/stores/session.store'
-import { DocumentStatusBadge } from '@/features/documents/components/DocumentStatusBadge'
-import {
-  formatDateTime,
-  formatFileSize,
-  STATUS_LABELS,
-} from '@/features/documents/components/format'
+import { formatFileSize } from '@/features/documents/components/format'
 import { UploadDialog } from '@/features/documents/components/UploadDialog'
 import { useDocuments } from '@/features/documents/hooks/use-documents'
 import type { DocumentSearch } from '@/features/documents/schemas/document.schema'
-import type { DocumentItem, DocumentStatus } from '@/features/documents/types/document.types'
+import type { DocumentItem } from '@/features/documents/types/document.types'
+import type { DocumentStatus } from '@/types/document-status'
 
 const route = getRouteApi('/app/documentos')
 
@@ -124,7 +123,7 @@ export function DocumentsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos los estados</SelectItem>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+            {Object.entries(DOCUMENT_STATUS_LABELS).map(([value, label]) => (
               <SelectItem key={value} value={value}>
                 {label}
               </SelectItem>
