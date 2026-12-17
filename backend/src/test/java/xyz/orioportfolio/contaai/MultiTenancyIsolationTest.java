@@ -104,6 +104,42 @@ class MultiTenancyIsolationTest {
 	}
 
 	@Test
+	void conversaciones_soloLasAccedeSuDueno() throws Exception {
+		SeededUser otherA = api.insertUser(userA.companyId(), "USER");
+		String owner = api.bearerOf(userA);
+		String id = JsonPath.read(ApiTestSupport.body(mockMvc
+				.perform(post("/api/v1/conversations").header(HttpHeaders.AUTHORIZATION, owner))
+				.andExpect(status().isCreated())
+				.andReturn()), "$.id");
+
+		// Otro usuario y el ADMIN de la misma empresa, y el usuario de otra empresa.
+		for (String token : List.of(api.bearerOf(otherA), tokenA, api.bearerOf(userB))) {
+			mockMvc.perform(get("/api/v1/conversations/{id}", id).header(HttpHeaders.AUTHORIZATION, token))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("CONVERSATION_NOT_FOUND"));
+			mockMvc.perform(patch("/api/v1/conversations/{id}", id).header(HttpHeaders.AUTHORIZATION, token)
+					.contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"Hackeado\"}"))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("CONVERSATION_NOT_FOUND"));
+			mockMvc.perform(delete("/api/v1/conversations/{id}", id).header(HttpHeaders.AUTHORIZATION, token))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("CONVERSATION_NOT_FOUND"));
+			mockMvc.perform(post("/api/v1/conversations/{id}/messages", id).header(HttpHeaders.AUTHORIZATION, token)
+					.contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"¿IVA?\"}"))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("CONVERSATION_NOT_FOUND"));
+			mockMvc.perform(get("/api/v1/conversations").header(HttpHeaders.AUTHORIZATION, token))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.totalElements").value(0));
+		}
+
+		mockMvc.perform(get("/api/v1/conversations/{id}", id).header(HttpHeaders.AUTHORIZATION, owner))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.title").isEmpty())
+				.andExpect(jsonPath("$.messages").isEmpty());
+	}
+
+	@Test
 	void adminDeA_leerUsuarioDeB_responde404() throws Exception {
 		mockMvc.perform(get("/api/v1/users/{id}", userB.id()).header(HttpHeaders.AUTHORIZATION, tokenA))
 				.andExpect(status().isNotFound())

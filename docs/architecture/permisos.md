@@ -22,7 +22,7 @@ Roles de ContaAI y qué puede hacer cada uno. Se definió en SPEC 03 y aplica a 
 | Usar el asistente y sus conversaciones (SPEC 06/07) | ✘ | ✔ | ✔ | ✔ |
 | Ver el dashboard de la empresa (SPEC 11) | ✘ | ✔ | ✔ | ✔ |
 
-## Endpoints (SPEC 03)
+## Endpoints
 
 | Método y ruta | Roles permitidos |
 | --- | --- |
@@ -48,6 +48,12 @@ Roles de ContaAI y qué puede hacer cada uno. Se definió en SPEC 03 y aplica a 
 | `GET /api/v1/documents/{id}` | ADMIN, MANAGER, USER |
 | `GET /api/v1/documents/{id}/download` | ADMIN, MANAGER, USER |
 | `DELETE /api/v1/documents/{id}` | ADMIN, MANAGER |
+| `POST /api/v1/conversations` | ADMIN, MANAGER, USER |
+| `GET /api/v1/conversations` | ADMIN, MANAGER, USER |
+| `GET /api/v1/conversations/{id}` | ADMIN, MANAGER, USER |
+| `PATCH /api/v1/conversations/{id}` | ADMIN, MANAGER, USER |
+| `DELETE /api/v1/conversations/{id}` | ADMIN, MANAGER, USER |
+| `POST /api/v1/conversations/{id}/messages` | ADMIN, MANAGER, USER |
 
 ## Respuestas ante un acceso no permitido
 
@@ -59,6 +65,9 @@ Roles de ContaAI y qué puede hacer cada uno. Se definió en SPEC 03 y aplica a 
 | Recurso de otra empresa | 404 | `<RECURSO>_NOT_FOUND` |
 
 Un recurso de otra empresa responde 404 y no 403, para no revelar que existe.
+
+Las conversaciones son además privadas de cada usuario: otro usuario de la misma empresa, incluido el ADMIN,
+recibe 404 `CONVERSATION_NOT_FOUND`.
 
 ## Cómo se aplica
 

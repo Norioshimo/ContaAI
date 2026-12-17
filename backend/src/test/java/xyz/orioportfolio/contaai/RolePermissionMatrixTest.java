@@ -1,5 +1,7 @@
 package xyz.orioportfolio.contaai;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
@@ -11,6 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -26,6 +29,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
+import xyz.orioportfolio.contaai.modules.chat.application.result.AnswerResult;
+import xyz.orioportfolio.contaai.modules.chat.application.usecase.AskQuestionUseCase;
 import xyz.orioportfolio.contaai.ApiTestSupport.SeededUser;
 import xyz.orioportfolio.contaai.modules.users.domain.port.PasswordHasher;
 
@@ -51,9 +56,14 @@ class RolePermissionMatrixTest {
 	@Autowired
 	private PasswordHasher passwordHasher;
 
+	/** Para que enviar un mensaje no llame al modelo. */
+	@MockitoBean
+	private AskQuestionUseCase askQuestion;
+
 	/**
 	 * Endpoint de la matriz. En la ruta y el body, {@code {companyId}} y {@code {userId}} son una empresa y
-	 * un usuario de esa empresa creados para cada caso; {@code {uuid}} es un valor único.
+	 * un usuario de esa empresa creados para cada caso; {@code {conversationId}} es una conversación de quien
+	 * llama; {@code {uuid}} es un valor único.
 	 */
 	record Endpoint(HttpMethod method, String path, String body, List<String> allowedRoles) {
 
@@ -92,7 +102,15 @@ class RolePermissionMatrixTest {
 				new Endpoint(HttpMethod.POST, "/api/v1/users/{userId}/disable", null, admin),
 				new Endpoint(HttpMethod.POST, "/api/v1/users/{userId}/enable", null, admin),
 				new Endpoint(HttpMethod.POST, "/api/v1/users/{userId}/reset-password",
-						"{\"newPassword\":\"Nueva12345\"}", admin));
+						"{\"newPassword\":\"Nueva12345\"}", admin),
+				new Endpoint(HttpMethod.POST, "/api/v1/conversations", "{}", members),
+				new Endpoint(HttpMethod.GET, "/api/v1/conversations", null, members),
+				new Endpoint(HttpMethod.GET, "/api/v1/conversations/{conversationId}", null, members),
+				new Endpoint(HttpMethod.PATCH, "/api/v1/conversations/{conversationId}", "{\"title\":\"Editada\"}",
+						members),
+				new Endpoint(HttpMethod.DELETE, "/api/v1/conversations/{conversationId}", null, members),
+				new Endpoint(HttpMethod.POST, "/api/v1/conversations/{conversationId}/messages",
+						"{\"question\":\"¿IVA?\"}", members));
 
 		List<Arguments> cases = new ArrayList<>();
 		for (Endpoint endpoint : endpoints) {
@@ -110,8 +128,14 @@ class RolePermissionMatrixTest {
 		UUID companyId = api.insertCompany();
 		SeededUser target = api.insertUser(companyId, "USER");
 		SeededUser actor = "SUPER_ADMIN".equals(role) ? api.insertSuperAdmin() : api.insertUser(companyId, role);
+		UUID conversationId = UUID.randomUUID();
+		if (actor.companyId() != null) {
+			jdbcTemplate.update("INSERT INTO conversation (id, company_id, user_id) VALUES (?, ?, ?)", conversationId,
+					companyId, actor.id());
+		}
+		when(askQuestion.execute(any())).thenReturn(new AnswerResult("Respuesta", false, List.of()));
 
-		MvcResult result = mockMvc.perform(build(endpoint, companyId, target.id())
+		MvcResult result = mockMvc.perform(build(endpoint, companyId, target.id(), conversationId)
 				.header(HttpHeaders.AUTHORIZATION, api.bearerOf(actor))).andReturn();
 
 		int status = result.getResponse().getStatus();
@@ -124,10 +148,11 @@ class RolePermissionMatrixTest {
 		assertThat((String) JsonPath.read(ApiTestSupport.body(result), "$.code")).isEqualTo(expectedCode);
 	}
 
-	private static MockHttpServletRequestBuilder build(Endpoint endpoint, UUID companyId, UUID userId) {
+	private static MockHttpServletRequestBuilder build(Endpoint endpoint, UUID companyId, UUID userId,
+			UUID conversationId) {
 		String uuid = UUID.randomUUID().toString();
 		String path = endpoint.path().replace("{companyId}", companyId.toString()).replace("{userId}",
-				userId.toString());
+				userId.toString()).replace("{conversationId}", conversationId.toString());
 		MockHttpServletRequestBuilder builder = request(endpoint.method(), path);
 		if (endpoint.body() != null) {
 			builder.contentType(MediaType.APPLICATION_JSON).content(endpoint.body().replace("{uuid}", uuid));
