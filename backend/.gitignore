@@ -41,7 +41,7 @@ replay_pid*
 ### Entorno y configuración local (no subir secretos) ###
 .env
 .env.*
-!.env.example
+!.env.template
 application-local.properties
 application-local.yml
 

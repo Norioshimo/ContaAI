@@ -47,14 +47,28 @@ Para detenerla: `Ctrl+C`.
 
 ## Configuración
 
-Los valores por defecto coinciden con `docker-compose.yml`. Se pueden cambiar con variables de entorno:
+Crear `.env` a partir de la plantilla, desde `backend/`, y completar los valores:
 
-| Variable      | Por defecto                                |
-|---------------|--------------------------------------------|
-| `DB_URL`      | `jdbc:postgresql://localhost:5432/contaai` |
-| `DB_USERNAME` | `contaai`                                  |
-| `DB_PASSWORD` | `contaai`                                  |
-| `SERVER_PORT` | `8080`                                     |
+```bash
+cp .env.template .env
+```
+
+| Variable      | Por defecto | Descripción               |
+|---------------|-------------|---------------------------|
+| `SERVER_PORT` | `8080`      | Puerto del backend        |
+| `DB_HOST`     | `localhost` | Servidor de PostgreSQL    |
+| `DB_PORT`     | `5432`      | Puerto de PostgreSQL      |
+| `DB_NAME`     | `contaai`   | Nombre de la base         |
+| `DB_USERNAME` | `contaai`   | Usuario                   |
+| `DB_PASSWORD` | `contaai`   | Contraseña                |
+
+- `.env` está ignorado por git; `.env.template` se versiona sin valores.
+- Sin `.env` se usan los valores por defecto. Una variable de base de datos vacía **no** toma el
+  valor por defecto: completarla o borrar la línea.
+- Formato `CLAVE=valor`, sin comillas.
+- Estas variables solo configuran la conexión. Las credenciales y el puerto del contenedor se
+  definen en `docker-compose.yml`.
+- Si cambia `SERVER_PORT`, actualizar `VITE_API_URL` en `frontend/.env`.
 
 ## Pruebas y empaquetado
 
