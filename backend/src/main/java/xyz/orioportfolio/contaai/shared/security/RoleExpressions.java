@@ -18,6 +18,9 @@ public final class RoleExpressions {
 	/** Solo el ADMIN de la empresa. */
 	public static final String COMPANY_ADMIN = "hasAnyRole('ADMIN', 'SUPER_ADMIN')";
 
+	/** ADMIN o MANAGER de la empresa (p. ej. cargar y eliminar documentos). */
+	public static final String COMPANY_MANAGER = "hasAnyRole('ADMIN', 'MANAGER', 'SUPER_ADMIN')";
+
 	private RoleExpressions() {
 	}
 }

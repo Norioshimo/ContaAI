@@ -45,6 +45,9 @@ replay_pid*
 application-local.properties
 application-local.yml
 
+### Documentos cargados (STORAGE_LOCAL_PATH) ###
+storage/
+
 ### Sistema operativo ###
 .DS_Store
 Thumbs.db

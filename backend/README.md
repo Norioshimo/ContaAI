@@ -96,12 +96,20 @@ cp .env.template .env
 | `JWT_ACCESS_TTL` | `PT15M`      | Duración del access token (ISO-8601) |
 | `JWT_REFRESH_TTL` | `P7D`       | Duración del refresh token y de su cookie (ISO-8601) |
 | `REFRESH_COOKIE_SECURE` | `false` | Marca la cookie `refresh_token` como `Secure`. Poner `true` en producción (HTTPS) |
+| `STORAGE_LOCAL_PATH` | `./storage` | Carpeta donde se guardan los documentos cargados, como `{companyId}/{documentId}.{ext}`. Se crea al arrancar si no existe |
+| `UPLOAD_MAX_SIZE_MB` | `20` | Tamaño máximo de cada carga, en MB. Si se supera, la API responde 413 `CONTENT_TOO_LARGE` |
 
 - `.env` está ignorado por git. No hay usuario ni contraseña por defecto.
 - Formato `CLAVE=valor`, sin comillas.
 - PostgreSQL toma usuario, contraseña y base **solo al crear** el volumen `database/`. Si la base ya
   existe, cambiar `.env` no los cambia: hay que cambiarlos también en PostgreSQL (`ALTER USER`).
 - Si cambia `SERVER_PORT`, actualizar `VITE_API_URL` en `frontend/.env`.
+- `STORAGE_LOCAL_PATH` relativo se resuelve desde la carpeta en la que se lanza el backend: con
+  `.\mvnw.cmd spring-boot:run` desde `backend/` queda en `backend/storage`. Al arrancar se registra en
+  el log la ruta absoluta (`Documentos guardados en ...`). En producción conviene una ruta absoluta.
+  La carpeta `storage/` está ignorada por git.
+- `UPLOAD_MAX_SIZE_MB` limita tanto el archivo como la petición completa, que incluye unos bytes de
+  cabeceras multipart: un archivo de exactamente ese tamaño se rechaza.
 
 ## Esquema de la base (Flyway)
 

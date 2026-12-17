@@ -133,6 +133,19 @@ class UserRepositoryAdapterTest {
 		assertThat(adapter.countByCompanyIds(List.of())).isEmpty();
 	}
 
+	@Test
+	void findNamesByIds_devuelveLosNombresEnUnaConsulta() {
+		UUID companyId = insertCompany();
+		User ana = adapter.save(user(companyId, "ana@n.com", "Ana", UserRole.ADMIN, UserStatus.ACTIVE));
+		User luis = adapter.save(user(companyId, "luis@n.com", "Luis", UserRole.USER, UserStatus.ACTIVE));
+		UUID missing = UUID.randomUUID();
+
+		Map<UUID, String> names = adapter.findNamesByIds(List.of(ana.id(), luis.id(), missing));
+
+		assertThat(names).containsEntry(ana.id(), "Ana").containsEntry(luis.id(), "Luis").doesNotContainKey(missing);
+		assertThat(adapter.findNamesByIds(List.of())).isEmpty();
+	}
+
 	private UUID insertCompany() {
 		UUID id = UUID.randomUUID();
 		jdbcTemplate.update("INSERT INTO company (id, name) VALUES (?, ?)", id, "Acme " + id);

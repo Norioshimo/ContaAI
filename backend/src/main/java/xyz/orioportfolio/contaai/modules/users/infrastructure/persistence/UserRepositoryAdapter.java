@@ -83,6 +83,16 @@ public class UserRepositoryAdapter implements UserRepository {
 						SpringDataUserRepository.CompanyUserCount::getTotal));
 	}
 
+	@Override
+	public Map<UUID, String> findNamesByIds(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		return springDataRepository.findNamesByIds(ids).stream()
+				.collect(Collectors.toMap(SpringDataUserRepository.UserName::getId,
+						SpringDataUserRepository.UserName::getName));
+	}
+
 	/** Siempre filtra por empresa; el resto de los filtros se aplica solo si viene informado. */
 	private static Specification<UserJpaEntity> matching(UUID companyId, UserSearchFilter filter) {
 		UserSearchFilter criteria = filter != null ? filter : UserSearchFilter.none();

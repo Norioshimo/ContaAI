@@ -37,4 +37,14 @@ interface SpringDataUserRepository extends JpaRepository<UserJpaEntity, UUID>,
 
 		long getTotal();
 	}
+
+	@Query("select u.id as id, u.name as name from UserJpaEntity u where u.id in :ids")
+	List<UserName> findNamesByIds(@Param("ids") Collection<UUID> ids);
+
+	interface UserName {
+
+		UUID getId();
+
+		String getName();
+	}
 }

@@ -1,7 +1,9 @@
 package xyz.orioportfolio.contaai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,6 +21,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -26,6 +29,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.jayway.jsonpath.JsonPath;
 
 import xyz.orioportfolio.contaai.ApiTestSupport.SeededUser;
+import xyz.orioportfolio.contaai.modules.documents.DocumentSamples;
 import xyz.orioportfolio.contaai.modules.users.domain.port.PasswordHasher;
 
 /**
@@ -65,6 +69,38 @@ class MultiTenancyIsolationTest {
 		adminB = api.insertUser(companyB, "ADMIN");
 		userB = api.insertUser(companyB, "USER");
 		tokenA = api.bearerOf(adminA);
+	}
+
+	@Test
+	void usuarioDeA_noVeNiDescargaNiBorraDocumentosDeB() throws Exception {
+		MvcResult uploaded = mockMvc.perform(multipart("/api/v1/documents")
+				.file(new MockMultipartFile("file", "Contrato B.pdf", "application/pdf",
+						DocumentSamples.pdf("empresa B " + UUID.randomUUID())))
+				.header(HttpHeaders.AUTHORIZATION, api.bearerOf(adminB)))
+				.andExpect(status().isCreated())
+				.andReturn();
+		String documentB = JsonPath.read(ApiTestSupport.body(uploaded), "$.id");
+
+		for (String token : List.of(tokenA, api.bearerOf(userA))) {
+			mockMvc.perform(get("/api/v1/documents/{id}", documentB).header(HttpHeaders.AUTHORIZATION, token))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"));
+			mockMvc.perform(get("/api/v1/documents/{id}/download", documentB).header(HttpHeaders.AUTHORIZATION, token))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"));
+		}
+		mockMvc.perform(delete("/api/v1/documents/{id}", documentB).header(HttpHeaders.AUTHORIZATION, tokenA))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("DOCUMENT_NOT_FOUND"));
+
+		MvcResult listA = mockMvc.perform(get("/api/v1/documents?size=100").header(HttpHeaders.AUTHORIZATION, tokenA))
+				.andExpect(status().isOk())
+				.andReturn();
+		List<String> idsA = JsonPath.read(ApiTestSupport.body(listA), "$.content[*].id");
+		assertThat(idsA).doesNotContain(documentB);
+
+		mockMvc.perform(get("/api/v1/documents/{id}", documentB).header(HttpHeaders.AUTHORIZATION, api.bearerOf(userB)))
+				.andExpect(status().isOk());
 	}
 
 	@Test

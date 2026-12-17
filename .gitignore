@@ -1,6 +1,9 @@
 # Datos de PostgreSQL (volumen)
 database/
 
+# Documentos cargados (STORAGE_LOCAL_PATH)
+storage/
+
 # Archivos locales de referencia (no subir)
 referencias/
 specs/

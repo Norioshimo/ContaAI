@@ -37,4 +37,7 @@ public interface UserRepository {
 
 	/** Cantidad de usuarios por empresa en una sola consulta; las empresas sin usuarios no aparecen. */
 	Map<UUID, Long> countByCompanyIds(Collection<UUID> companyIds);
+
+	/** Nombre de cada usuario pedido, en una sola consulta; los ids inexistentes no aparecen. */
+	Map<UUID, String> findNamesByIds(Collection<UUID> ids);
 }

@@ -30,6 +30,7 @@
 		<java.version>17</java.version>
 		<springdoc.version>3.3.0</springdoc.version>
 		<archunit.version>1.5.1</archunit.version>
+		<tika.version>3.2.3</tika.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -74,6 +75,11 @@
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.tika</groupId>
+			<artifactId>tika-core</artifactId>
+			<version>${tika.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>

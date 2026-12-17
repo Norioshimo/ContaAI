@@ -43,6 +43,11 @@ Roles de ContaAI y qué puede hacer cada uno. Se definió en SPEC 03 y aplica a 
 | `POST /api/v1/users/{id}/disable` | ADMIN |
 | `POST /api/v1/users/{id}/enable` | ADMIN |
 | `POST /api/v1/users/{id}/reset-password` | ADMIN |
+| `POST /api/v1/documents` | ADMIN, MANAGER |
+| `GET /api/v1/documents` | ADMIN, MANAGER, USER |
+| `GET /api/v1/documents/{id}` | ADMIN, MANAGER, USER |
+| `GET /api/v1/documents/{id}/download` | ADMIN, MANAGER, USER |
+| `DELETE /api/v1/documents/{id}` | ADMIN, MANAGER |
 
 ## Respuestas ante un acceso no permitido
 
