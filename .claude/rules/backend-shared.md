@@ -10,7 +10,7 @@ Solo contiene código técnico reutilizable por todos los módulos. Nunca contie
 
 - `config/`: beans globales (CORS, OpenAPI `@Bean OpenAPI`, Jackson).
 - `security/`: filtros, JWT y `SecurityConfig` (los casos de uso de login viven en `modules/auth`).
-- `exception/`: `DomainException` (Java puro, base de los errores de negocio), `NotFoundException` y `GlobalExceptionHandler` (`@RestControllerAdvice`).
+- `exception/`: `DomainException` y `NotFoundException extends DomainException` (las dos son Java puro, porque las usa el dominio) y `GlobalExceptionHandler` (`@RestControllerAdvice`).
 - `response/`: `ApiResponse<T>(boolean success, T data, ApiError error)` y `ApiError(String code, String message, List<FieldError> fields)`.
 - `util/` y `constants/`: helpers sin estado.
 
