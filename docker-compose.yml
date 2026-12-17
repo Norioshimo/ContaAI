@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: contaai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: contaai
+      POSTGRES_PASSWORD: contaai
+      POSTGRES_DB: contaai
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database:/var/lib/postgresql
