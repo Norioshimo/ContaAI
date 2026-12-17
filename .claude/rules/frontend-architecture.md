@@ -24,6 +24,6 @@ Features previstas: `auth`, `users`, `companies`, `dashboard`, `documents`, `cha
 - Estilos: Tailwind + `cn()` de `@/lib/utils`; componentes visuales de shadcn (`bunx shadcn add <c>`).
 
 ## Estado actual
-Existen `auth`, `users`, `companies` y `dashboard` (inicio provisional). El router está en `app/router/`: las páginas lazy en `pages.ts` y los guards por rol en `guards.ts`.
+Existen `auth`, `users`, `companies`, `documents`, `chat` y `dashboard` (inicio provisional). El router está en `app/router/`: las páginas lazy en `pages.ts` y los guards por rol en `guards.ts`.
 
 Datos y formularios: `frontend-data.md`.

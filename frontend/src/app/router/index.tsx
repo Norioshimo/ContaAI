@@ -24,6 +24,7 @@ import {
   UsersPage,
   DocumentsPage,
   DocumentDetailPage,
+  ChatPage,
 } from '@/app/router/pages'
 // Directo al schema: importarlo desde el index metería las páginas en el bundle inicial.
 import { documentSearchSchema } from '@/features/documents/schemas/document.schema'
@@ -113,6 +114,20 @@ const documentDetailRoute = createRoute({
   component: DocumentDetailPage,
 })
 
+const assistantRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/asistente',
+  beforeLoad: ({ location }) => requireRole(location.href, COMPANY_ROLES),
+  component: ChatPage,
+})
+
+const conversationRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/asistente/$conversationId',
+  beforeLoad: ({ location }) => requireRole(location.href, COMPANY_ROLES),
+  component: ChatPage,
+})
+
 const adminCompaniesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/empresas',
@@ -137,6 +152,8 @@ export const router = createRouter({
       usersRoute,
       documentsRoute,
       documentDetailRoute,
+      assistantRoute,
+      conversationRoute,
       adminCompaniesRoute,
       adminCompanyDetailRoute,
     ]),

@@ -24,3 +24,4 @@ export const DocumentsPage = lazy(() =>
 export const DocumentDetailPage = lazy(() =>
   import('@/features/documents').then((m) => ({ default: m.DocumentDetailPage })),
 )
+export const ChatPage = lazy(() => import('@/features/chat').then((m) => ({ default: m.ChatPage })))
