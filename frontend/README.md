@@ -41,8 +41,9 @@ La consola muestra el nombre de la app y las URLs:
 | `VITE_APP_NAME` | Sí          | `ContaAI`               | Nombre de la app (consola, pestaña y página)  |
 | `VITE_API_URL`  | Sí          | `http://localhost:8080` | URL del backend                               |
 | `VITE_PORT`     | No          | `5173`                  | Puerto de `dev` y `preview`                   |
+| `VITE_UPLOAD_MAX_SIZE_MB` | No | `20` | Tamaño máximo de carga que valida la interfaz; debe coincidir con `UPLOAD_MAX_SIZE_MB` del backend |
 
-`.env` está ignorado por git; `.env.template` se versiona sin valores. Todo lo que empiece con
+`.env` está ignorado por git; `.env.template` se versiona sin secretos. Todo lo que empiece con
 `VITE_` queda visible en el navegador: no guardar secretos.
 
 ## Levantar en otro puerto
@@ -112,7 +113,7 @@ src/
     layouts/     AppLayout, Sidebar, UserMenu, FullScreenLoader
     providers/   AppProviders (Query y Toaster)
     App.tsx      muestra el cargador hasta conocer la sesión
-  features/      auth, companies, users, dashboard
+  features/      auth, companies, users, documents, chat, dashboard
                  cada una con components, hooks, services, schemas, types e index.ts
   components/    ui (shadcn), forms y common (compartidos)
   stores/        session.store (Zustand)

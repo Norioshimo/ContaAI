@@ -83,6 +83,8 @@ el backend y Maven. Crearlo desde la raíz a partir de la plantilla y completar 
 cp .env.template .env
 ```
 
+Además de usuario y contraseña de la base, hay que completar `JWT_SECRET`.
+
 | Variable      | En la plantilla | Descripción          |
 |---------------|-----------------|----------------------|
 | `SERVER_PORT` | `8080`          | Puerto del backend   |
@@ -140,6 +142,24 @@ en cola con `POST /api/v1/documents/{id}/reprocess`.
 - La API key nunca se guarda en `errorMessage` ni se escribe en el log.
 - Con una API key en el entorno, `GeminiEmbeddingAdapterTest` incluye una prueba real contra Gemini
   (comprueba que devuelve vectores de 768 posiciones); sin ella se omite.
+
+### Asistente (RAG) y conversaciones
+
+`POST /api/v1/questions` responde una pregunta usando solo los documentos `COMPLETED` de la empresa, con
+las fuentes que la respaldan, y no la guarda. `POST /api/v1/conversations/{id}/messages` hace lo mismo
+dentro de una conversación y guarda la pregunta y la respuesta. Usa la misma `GEMINI_API_KEY`.
+
+| Variable | En la plantilla | Descripción |
+|----------|-----------------|-------------|
+| `GEMINI_CHAT_MODEL` | `gemini-3.8-flash` | Modelo que redacta las respuestas |
+| `GEMINI_CHAT_TEMPERATURE` | `0.2` | Temperatura del modelo, entre 0 y 2 |
+| `RAG_TOP_K` | `6` | Fragmentos que se recuperan por pregunta |
+| `RAG_MIN_SCORE` | `0.55` | Similitud coseno mínima para usar un fragmento |
+
+- Si ningún fragmento alcanza `RAG_MIN_SCORE`, no se llama al modelo: se devuelve una respuesta fija
+  con `grounded: false`.
+- Si Gemini no está disponible o falta la API key, la API responde 503 y no se guarda nada.
+- Para calibrar estos valores, ver [docs/rag/evaluacion.md](../docs/rag/evaluacion.md).
 
 ## Esquema de la base (Flyway)
 

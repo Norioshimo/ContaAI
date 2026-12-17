@@ -13,8 +13,11 @@ Requisitos: Docker, JDK 17 (con `JAVA_HOME` configurado), Bun y Node.js 22.12 o 
 
 Docker levanta solo la base de datos; el backend y el frontend se ejecutan desde la línea de comandos (por ahora no corren en Docker).
 
-1. Crear `.env` en la raíz (`cp .env.template .env`) y completar usuario y contraseña
-   (ver [backend/README.md](backend/README.md#configuración)).
+1. Crear `.env` en la raíz (`cp .env.template .env`) y completar `DB_USERNAME`, `DB_PASSWORD` y
+   `JWT_SECRET` (sin él el backend no arranca; generar con `openssl rand -base64 32`). Para procesar
+   documentos y usar el asistente hace falta además `GEMINI_API_KEY`
+   ([cómo obtenerla](#cómo-obtener-la-api-key-de-gemini-gratuita); más opciones en
+   [backend/README.md](backend/README.md#configuración)).
 
 2. Base de datos, desde la raíz:
 
@@ -37,11 +40,31 @@ El backend queda en `http://localhost:8080`.
 
    ```bash
    cd frontend
+   cp .env.template .env   # completar VITE_APP_NAME y VITE_API_URL
    bun install
    bun run dev
    ```
 
 El frontend queda en `http://localhost:5173`.
+
+5. Primer acceso: entrar con el super-administrador inicial y cambiar su contraseña (ver
+   [backend/README.md](backend/README.md#primer-acceso)).
+
+## Cómo obtener la API key de Gemini (gratuita)
+
+El procesamiento de documentos y el asistente usan la misma clave: `GEMINI_API_KEY`.
+
+1. Ingresar a [Google AI Studio – API keys](https://aistudio.google.com/apikey).
+2. Iniciar sesión con cualquier cuenta de Google.
+3. Hacer clic en **"Create API key"** (se puede crear en un proyecto nuevo o existente).
+4. Copiar la clave generada (el nivel gratuito tiene cuota limitada).
+5. Pegarla en el `.env` de la raíz y reiniciar el backend:
+
+   ```env
+   GEMINI_API_KEY=tu_api_key
+   ```
+
+No subir la clave al repositorio (`.env` ya está ignorado por git).
 
 ## Base de datos (PostgreSQL 18 + pgvector)
 
