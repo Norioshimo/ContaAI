@@ -17,6 +17,8 @@ import { getProblem, toastError } from '@/lib/problem-detail'
 import { ChatInput } from '@/features/chat/components/ChatInput'
 import { ConversationList } from '@/features/chat/components/ConversationList'
 import { MessageList } from '@/features/chat/components/MessageList'
+import { ModelSelect } from '@/features/chat/components/ModelSelect'
+import { useAnswerModel } from '@/features/chat/hooks/use-answer-model'
 import {
   useConversation,
   useCreateConversation,
@@ -50,6 +52,7 @@ function Chat({ conversationId }: { conversationId: string | undefined }) {
 
   const create = useCreateConversation()
   const send = useSendMessage()
+  const answerModel = useAnswerModel()
   const sending = useIsSending(activeId)
   const busy = create.isPending || sending
   const { data, error, isLoading } = useConversation(activeId, sending)
@@ -84,7 +87,7 @@ function Chat({ conversationId }: { conversationId: string | undefined }) {
 
     // Estos callbacks no corren si el usuario ya se fue a otra conversación.
     send.mutate(
-      { id, question },
+      { id, question, model: answerModel.selected },
       {
         onSuccess: () => {
           if (conversationId) return
@@ -154,6 +157,9 @@ function Chat({ conversationId }: { conversationId: string | undefined }) {
           ) : (
             <MessageList messages={messages} waiting={busy} />
           )}
+          <div className="flex justify-end">
+            <ModelSelect {...answerModel} />
+          </div>
           <ChatInput
             form={form}
             disabled={busy || isLoading}

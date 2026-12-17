@@ -64,7 +64,7 @@ class QuestionIntegrationTest {
 		@Bean
 		@Primary
 		AnswerGenerator fakeAnswerGenerator() {
-			return (question, context) -> {
+			return (question, context, model) -> {
 				MODEL_CALLS.add(question);
 				return modelAnswer;
 			};

@@ -1,6 +1,7 @@
 import { InfoIcon } from 'lucide-react'
 import { SourceChips } from '@/features/chat/components/SourceChips'
 import type { ChatMessage } from '@/features/chat/types/chat.types'
+import { formatDateTime } from '@/lib/format-date'
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'USER'
@@ -22,7 +23,12 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
             className="mt-0.5 size-4 shrink-0"
           />
         )}
-        <p className="min-w-0 break-words whitespace-pre-wrap">{message.content}</p>
+        <div className="min-w-0">
+          <p className="break-words whitespace-pre-wrap">{message.content}</p>
+          <time dateTime={message.createdAt} className="mt-1 block text-right text-[0.6875rem] opacity-70">
+            {formatDateTime(message.createdAt)}
+          </time>
+        </div>
       </div>
       {!ungrounded && message.sources.length > 0 && <SourceChips sources={message.sources} />}
     </li>

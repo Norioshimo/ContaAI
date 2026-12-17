@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -30,8 +31,11 @@ import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
 
 import xyz.orioportfolio.contaai.modules.chat.domain.exception.AssistantUnavailableException;
+import xyz.orioportfolio.contaai.modules.chat.domain.model.AnswerModel;
+import xyz.orioportfolio.contaai.modules.chat.domain.model.AnswerModelOption;
 import xyz.orioportfolio.contaai.modules.chat.domain.model.ContextFragment;
 import xyz.orioportfolio.contaai.modules.chat.domain.port.AnswerGenerator;
+import xyz.orioportfolio.contaai.modules.chat.domain.port.AnswerModelCatalog;
 
 /**
  * Respuestas con Gemini (API key) a través de Spring AI. Arma el prompt con {@code prompts/rag-system.st} y
@@ -42,7 +46,7 @@ import xyz.orioportfolio.contaai.modules.chat.domain.port.AnswerGenerator;
  */
 @Component
 @EnableConfigurationProperties(ChatModelProperties.class)
-public class GeminiAnswerAdapter implements AnswerGenerator {
+public class GeminiAnswerAdapter implements AnswerGenerator, AnswerModelCatalog {
 
 	private static final Logger log = LoggerFactory.getLogger(GeminiAnswerAdapter.class);
 
@@ -68,10 +72,19 @@ public class GeminiAnswerAdapter implements AnswerGenerator {
 	}
 
 	@Override
-	public String generate(String question, List<ContextFragment> context) {
+	public List<AnswerModelOption> options() {
+		return Arrays.stream(AnswerModel.values())
+				.map(model -> new AnswerModelOption(model, properties.modelName(model),
+						model == properties.defaultModel()))
+				.toList();
+	}
+
+	@Override
+	public String generate(String question, List<ContextFragment> context, AnswerModel choice) {
 		try {
 			Prompt prompt = new Prompt(List.of(new SystemMessage(systemPrompt.render()),
-					new UserMessage(userPrompt.render(Map.of("context", numbered(context), "question", question)))));
+					new UserMessage(userPrompt.render(Map.of("context", numbered(context), "question", question)))),
+						chatOptions(choice == null ? properties.defaultModel() : choice));
 			ChatResponse response = model().call(prompt);
 			String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
 			if (text == null || text.isBlank()) {
@@ -121,6 +134,13 @@ public class GeminiAnswerAdapter implements AnswerGenerator {
 		return current;
 	}
 
+	private GoogleGenAiChatOptions chatOptions(AnswerModel choice) {
+		return GoogleGenAiChatOptions.builder()
+				.model(properties.modelName(choice))
+				.temperature(properties.temperature())
+				.build();
+	}
+
 	private ChatModel createModel() {
 		if (!properties.hasApiKey()) {
 			throw new IllegalStateException("Falta GEMINI_API_KEY: no se puede generar la respuesta.");
@@ -131,10 +151,7 @@ public class GeminiAnswerAdapter implements AnswerGenerator {
 				.build();
 		return GoogleGenAiChatModel.builder()
 				.genAiClient(client)
-				.options(GoogleGenAiChatOptions.builder()
-						.model(properties.model())
-						.temperature(properties.temperature())
-						.build())
+				.options(chatOptions(properties.defaultModel()))
 				.retryTemplate(new RetryTemplate(
 						RetryPolicy.builder().maxRetries(1).delay(Duration.ofSeconds(1)).build()))
 				.build();

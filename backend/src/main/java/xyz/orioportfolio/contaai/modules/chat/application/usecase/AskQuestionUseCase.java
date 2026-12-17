@@ -40,7 +40,7 @@ public class AskQuestionUseCase {
 		if (context.isEmpty()) {
 			return AnswerResult.from(GroundedAnswer.noContext());
 		}
-		String rawText = answerGenerator.generate(command.question(), context);
+		String rawText = answerGenerator.generate(command.question(), context, command.model());
 		return AnswerResult.from(GroundedAnswer.fromModel(rawText, context));
 	}
 

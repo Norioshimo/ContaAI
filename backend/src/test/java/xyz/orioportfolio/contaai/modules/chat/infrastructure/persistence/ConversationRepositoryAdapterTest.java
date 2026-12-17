@@ -58,12 +58,12 @@ class ConversationRepositoryAdapterTest {
 		conversation.addExchange("Primera", "R1", true,
 				List.of(MessageSource.create(2, null, null, "b.pdf", 3, 0.9, "dos"),
 						MessageSource.create(1, null, null, "a.pdf", null, 0.8, "uno")),
-				NOW.plusSeconds(1));
+				NOW.plusSeconds(1), NOW.plusSeconds(1));
 		adapter.save(conversation);
 		entityManager.clear();
 
 		Conversation reloaded = adapter.findByIdAndOwner(conversation.id(), user, company).orElseThrow();
-		reloaded.addExchange("Segunda", "R2", false, List.of(), NOW.plusSeconds(2));
+		reloaded.addExchange("Segunda", "R2", false, List.of(), NOW.plusSeconds(2), NOW.plusSeconds(2));
 		adapter.save(reloaded);
 		entityManager.clear();
 
@@ -115,7 +115,7 @@ class ConversationRepositoryAdapterTest {
 	void delete_borraMensajesYFuentesEnCascada() {
 		Conversation conversation = Conversation.start(company, user, NOW);
 		conversation.addExchange("P", "R", true,
-				List.of(MessageSource.create(1, null, null, "a.pdf", 1, 0.8, "uno")), NOW);
+				List.of(MessageSource.create(1, null, null, "a.pdf", 1, 0.8, "uno")), NOW, NOW);
 		adapter.save(conversation);
 
 		adapter.delete(conversation);

@@ -127,7 +127,8 @@ public class ConversationController {
 			@Valid @RequestBody SendMessageRequest request) {
 		UUID companyId = tenantContext.requireCompanyId();
 		MessageResponse response = MessageResponse.from(
-				sendMessage.execute(new SendMessageCommand(companyId, userId(), id, request.question())));
+				sendMessage.execute(new SendMessageCommand(companyId, userId(), id, request.question(),
+				request.answerModel())));
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 

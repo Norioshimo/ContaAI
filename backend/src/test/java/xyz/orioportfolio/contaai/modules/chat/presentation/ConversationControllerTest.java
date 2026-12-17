@@ -115,6 +115,9 @@ class ConversationControllerTest {
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 		}
+		as(post("/api/v1/conversations/{id}/messages", ID), "{\"question\":\"¿IVA?\",\"model\":\"gemini-x\"}")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 		verifyNoInteractions(sendMessage, renameConversation);
 	}
 

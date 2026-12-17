@@ -92,6 +92,6 @@ class ConversationTest {
 	}
 
 	private static void ask(Conversation conversation, String question) {
-		conversation.addExchange(question, "Respuesta", true, List.of(), LATER);
+		conversation.addExchange(question, "Respuesta", true, List.of(), LATER, LATER);
 	}
 }

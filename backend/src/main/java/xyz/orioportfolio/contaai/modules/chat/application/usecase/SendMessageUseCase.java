@@ -1,6 +1,7 @@
 package xyz.orioportfolio.contaai.modules.chat.application.usecase;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -37,7 +38,9 @@ public class SendMessageUseCase {
 	public MessageResult execute(SendMessageCommand command) {
 		// Antes de llamar al modelo: una conversación ajena no debe consumir ninguna llamada.
 		load(command);
-		AnswerResult answer = askQuestion.execute(new AskQuestionCommand(command.companyId(), command.question()));
+		Instant askedAt = now();
+		AnswerResult answer = askQuestion.execute(new AskQuestionCommand(command.companyId(), command.question(),
+				command.model()));
 		// Se vuelve a cargar: mientras respondía el modelo pudieron renombrarla o eliminarla.
 		Conversation conversation = load(command);
 		List<MessageSource> sources = answer.sources().stream()
@@ -45,9 +48,13 @@ public class SendMessageUseCase {
 						source.filename(), source.pageNumber(), source.score(), source.excerpt()))
 				.toList();
 		Message reply = conversation.addExchange(command.question(), answer.answer(), answer.grounded(), sources,
-				clock.instant().truncatedTo(ChronoUnit.MICROS));
+				askedAt, now());
 		conversations.save(conversation);
 		return MessageResult.from(reply);
+	}
+
+	private Instant now() {
+		return clock.instant().truncatedTo(ChronoUnit.MICROS);
 	}
 
 	private Conversation load(SendMessageCommand command) {

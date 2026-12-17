@@ -151,7 +151,9 @@ dentro de una conversación y guarda la pregunta y la respuesta. Usa la misma `G
 
 | Variable | En la plantilla | Descripción |
 |----------|-----------------|-------------|
-| `GEMINI_CHAT_MODEL` | `gemini-3.8-flash` | Modelo que redacta las respuestas |
+| `GEMINI_CHAT_MODEL` | `gemini-3.8-flash` | Modelo de la opción "Avanzado" del chat |
+| `GEMINI_CHAT_FAST_MODEL` | `gemini-3.5-flash-lite` | Modelo de la opción "Rápido" |
+| `GEMINI_CHAT_DEFAULT` | `FAST` | Opción predeterminada: `FAST` o `ADVANCED` |
 | `GEMINI_CHAT_TEMPERATURE` | `0.2` | Temperatura del modelo, entre 0 y 2 |
 | `RAG_TOP_K` | `6` | Fragmentos que se recuperan por pregunta |
 | `RAG_MIN_SCORE` | `0.55` | Similitud coseno mínima para usar un fragmento |

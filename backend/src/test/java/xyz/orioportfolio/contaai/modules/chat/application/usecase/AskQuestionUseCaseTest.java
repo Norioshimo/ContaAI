@@ -59,7 +59,7 @@ class AskQuestionUseCaseTest {
 	void respondeConLasFuentesCitadas() {
 		ChunkMatch match = new ChunkMatch(UUID.randomUUID(), UUID.randomUUID(), "iva.pdf", 2, "Vence el 12.", 0.9);
 		when(search.execute(query)).thenReturn(List.of(match));
-		when(generator.generate(eq("¿Cuándo vence?"), any())).thenReturn("El 12 [1].");
+		when(generator.generate(eq("¿Cuándo vence?"), any(), any())).thenReturn("El 12 [1].");
 
 		AnswerResult result = useCase.execute(command);
 

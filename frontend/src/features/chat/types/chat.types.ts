@@ -7,6 +7,14 @@ export interface MessageSource {
   excerpt: string
 }
 
+export type AnswerModelId = 'FAST' | 'ADVANCED'
+
+export interface AnswerModelOption {
+  id: AnswerModelId
+  name: string
+  isDefault: boolean
+}
+
 export interface ChatMessage {
   id: string
   role: 'USER' | 'ASSISTANT'

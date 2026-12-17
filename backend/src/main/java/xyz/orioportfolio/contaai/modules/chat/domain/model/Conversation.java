@@ -58,15 +58,16 @@ public class Conversation {
 	}
 
 	/**
-	 * Agrega la pregunta y su respuesta, y devuelve el mensaje del asistente. La respuesta queda un microsegundo
-	 * después de la pregunta para que el orden cronológico sea único.
+	 * Agrega la pregunta y su respuesta, cada una con su hora, y devuelve el mensaje del asistente. La respuesta queda
+	 * al menos un microsegundo después de la pregunta para que el orden cronológico sea único.
 	 */
 	public Message addExchange(String question, String answer, boolean grounded, List<MessageSource> sources,
-			Instant now) {
-		Message reply = Message.answer(answer, grounded, sources, now.plus(1, ChronoUnit.MICROS));
-		messages.add(Message.question(question, now));
+			Instant askedAt, Instant answeredAt) {
+		Instant repliedAt = answeredAt.isAfter(askedAt) ? answeredAt : askedAt.plus(1, ChronoUnit.MICROS);
+		Message reply = Message.answer(answer, grounded, sources, repliedAt);
+		messages.add(Message.question(question, askedAt));
 		messages.add(reply);
-		updatedAt = now;
+		updatedAt = answeredAt;
 		if (title == null) {
 			title = titleFrom(question);
 		}
