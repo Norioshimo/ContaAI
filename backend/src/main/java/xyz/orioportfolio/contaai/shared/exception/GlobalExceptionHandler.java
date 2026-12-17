@@ -103,6 +103,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		if (ex instanceof UnauthorizedException) {
 			return HttpStatus.UNAUTHORIZED;
 		}
+		if (ex instanceof ServiceUnavailableException) {
+			return HttpStatus.SERVICE_UNAVAILABLE;
+		}
 		return HttpStatus.UNPROCESSABLE_CONTENT;
 	}
 

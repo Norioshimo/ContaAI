@@ -1,0 +1,11 @@
+Política de gastos y caja chica de Comercial Demo S.A. (empresa ficticia, datos inventados)
+
+El fondo de caja chica es de 500 dólares y se repone cuando baja de 100 dólares. Lo custodia la asistente administrativa.
+
+Ningún pago con caja chica puede superar los 40 dólares. Los gastos mayores se pagan por transferencia.
+
+Los viáticos diarios dentro del país son de 60 dólares. Los comprobantes se entregan hasta 3 días hábiles después del regreso.
+
+Las compras mayores a 2000 dólares requieren tres cotizaciones y la aprobación del gerente general.
+
+Los pagos a proveedores se realizan los viernes. Las facturas deben recibirse hasta el miércoles de la misma semana.

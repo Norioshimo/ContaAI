@@ -1,0 +1,9 @@
+Calendario tributario interno de Comercial Demo S.A. (empresa ficticia, datos inventados)
+
+La declaración mensual del IVA vence el día 12 del mes siguiente. Si cae en fin de semana o feriado, pasa al siguiente día hábil.
+
+Las retenciones en la fuente se declaran y pagan el día 10 de cada mes.
+
+El impuesto a la renta anual se presenta hasta el 15 de abril. La responsable de prepararlo es la jefatura de contabilidad.
+
+Los comprobantes de retención se entregan al proveedor dentro de los 5 días siguientes a la emisión de la factura.

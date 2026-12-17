@@ -64,6 +64,14 @@ class GlobalExceptionHandlerTest {
 	}
 
 	@Test
+	void serviceUnavailable_responde503() throws Exception {
+		mockMvc.perform(get("/test/unavailable"))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("ASSISTANT_UNAVAILABLE"));
+	}
+
+	@Test
 	void domainExceptionDirecta_responde422() throws Exception {
 		mockMvc.perform(get("/test/domain"))
 				.andExpect(status().isUnprocessableContent())
@@ -112,6 +120,11 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/test/unauthorized")
 		void unauthorized() {
 			throw new UnauthorizedException("INVALID_CREDENTIALS", "Credenciales inválidas");
+		}
+
+		@GetMapping("/test/unavailable")
+		void unavailable() {
+			throw new ServiceUnavailableException("ASSISTANT_UNAVAILABLE", "No disponible.", new RuntimeException());
 		}
 
 		@GetMapping("/test/domain")

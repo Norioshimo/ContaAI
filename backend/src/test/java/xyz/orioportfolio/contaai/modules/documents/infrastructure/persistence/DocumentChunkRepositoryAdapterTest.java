@@ -1,6 +1,7 @@
 package xyz.orioportfolio.contaai.modules.documents.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -20,6 +21,7 @@ import xyz.orioportfolio.contaai.modules.documents.domain.model.Document;
 import xyz.orioportfolio.contaai.modules.documents.domain.model.DocumentChunk;
 import xyz.orioportfolio.contaai.modules.documents.domain.model.DocumentFilename;
 import xyz.orioportfolio.contaai.modules.documents.domain.model.FileType;
+import xyz.orioportfolio.contaai.modules.documents.domain.model.ScoredChunk;
 import xyz.orioportfolio.contaai.shared.util.PageQuery;
 import xyz.orioportfolio.contaai.shared.util.PageResult;
 
@@ -95,6 +97,55 @@ class DocumentChunkRepositoryAdapterTest {
 		assertThat(countChunks()).isZero();
 	}
 
+	@Test
+	void searchSimilar_soloDevuelveChunksDeLaEmpresaDeDocumentosCompleted() {
+		Document completedA = completed(companyA);
+		Document completedB = completed(companyB);
+		adapter.replaceAll(completedA.id(), List.of(chunkOf(completedA, 0, "de A")));
+		adapter.replaceAll(completedB.id(), List.of(chunkOf(completedB, 0, "de B")));
+		// "document" queda en PENDING con chunks residuales; el otro, en FAILED.
+		adapter.replaceAll(document.id(), List.of(chunk(0, 1, "pendiente")));
+		Document failed = completed(companyA);
+		adapter.replaceAll(failed.id(), List.of(chunkOf(failed, 0, "fallido")));
+		jdbcTemplate.update("UPDATE document SET status = 'FAILED' WHERE id = ?", failed.id());
+
+		List<ScoredChunk> matches = adapter.searchSimilar(companyA, vector(), 10);
+
+		assertThat(matches).extracting(ScoredChunk::content).containsExactly("de A");
+		ScoredChunk match = matches.get(0);
+		assertThat(match.documentId()).isEqualTo(completedA.id());
+		assertThat(match.filename()).isEqualTo("Balance.pdf");
+		assertThat(match.pageNumber()).isEqualTo(1);
+		assertThat(match.score()).isCloseTo(1.0, within(1e-5));
+	}
+
+	@Test
+	void searchSimilar_ordenaPorSimilitudYRespetaTopK() {
+		Document completed = completed(companyA);
+		float[] opposite = vector();
+		for (int i = 0; i < opposite.length; i++) {
+			opposite[i] = -opposite[i];
+		}
+		adapter.replaceAll(completed.id(), List.of(
+				DocumentChunk.create(completed, 0, "opuesto", 1, 5, opposite, NOW), chunkOf(completed, 1, "igual")));
+
+		assertThat(adapter.searchSimilar(companyA, vector(), 10)).extracting(ScoredChunk::content)
+				.containsExactly("igual", "opuesto");
+		assertThat(adapter.searchSimilar(companyA, vector(), 1)).extracting(ScoredChunk::content)
+				.containsExactly("igual");
+	}
+
+	/** Documento COMPLETED con un archivo distinto en cada llamada (el hash es único por empresa). */
+	private Document completed(UUID companyId) {
+		Document saved = documentRepository.save(document(companyId, insertUser(companyId)));
+		jdbcTemplate.update("UPDATE document SET status = 'COMPLETED' WHERE id = ?", saved.id());
+		return saved;
+	}
+
+	private static DocumentChunk chunkOf(Document owner, int index, String content) {
+		return DocumentChunk.create(owner, index, content, 1, 5, vector(), NOW);
+	}
+
 	private Integer countChunks() {
 		return jdbcTemplate.queryForObject("SELECT count(*) FROM document_chunk WHERE document_id = ?", Integer.class,
 				document.id());
@@ -116,7 +167,7 @@ class DocumentChunkRepositoryAdapterTest {
 		UUID id = Document.newId();
 		DocumentFilename filename = DocumentFilename.sanitize("Balance.pdf");
 		return Document.create(id, companyId, userId, filename, FileType.PDF, FileType.PDF.mimeType(), 1234,
-				"a".repeat(64), companyId + "/" + id + ".pdf", NOW);
+				(id.toString().replace("-", "") + "a".repeat(64)).substring(0, 64), companyId + "/" + id + ".pdf", NOW);
 	}
 
 	private UUID insertCompany() {
