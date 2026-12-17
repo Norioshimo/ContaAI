@@ -1,2 +1,11 @@
 # Datos de PostgreSQL (volumen)
 database/
+
+# Archivos locales de referencia (no subir)
+referencias/
+specs/
+
+# Variables de entorno (contienen claves)
+.env
+.env.*
+!.env.template

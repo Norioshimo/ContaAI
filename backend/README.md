@@ -47,28 +47,42 @@ Para detenerla: `Ctrl+C`.
 
 ## Configuración
 
-Crear `.env` a partir de la plantilla, desde `backend/`, y completar los valores:
+Toda la configuración está en un único `.env` en la **raíz del proyecto**, que usan Docker Compose,
+el backend y Maven. Crearlo desde la raíz a partir de la plantilla y completar usuario y contraseña:
 
 ```bash
 cp .env.template .env
 ```
 
-| Variable      | Por defecto | Descripción               |
-|---------------|-------------|---------------------------|
-| `SERVER_PORT` | `8080`      | Puerto del backend        |
-| `DB_HOST`     | `localhost` | Servidor de PostgreSQL    |
-| `DB_PORT`     | `5432`      | Puerto de PostgreSQL      |
-| `DB_NAME`     | `contaai`   | Nombre de la base         |
-| `DB_USERNAME` | `contaai`   | Usuario                   |
-| `DB_PASSWORD` | `contaai`   | Contraseña                |
+| Variable      | En la plantilla | Descripción          |
+|---------------|-----------------|----------------------|
+| `SERVER_PORT` | `8080`          | Puerto del backend   |
+| `DB_HOST`     | `localhost`     | Servidor PostgreSQL  |
+| `DB_PORT`     | `5432`          | Puerto de PostgreSQL |
+| `DB_NAME`     | `contaai`       | Nombre de la base    |
+| `DB_USERNAME` | vacío           | Usuario              |
+| `DB_PASSWORD` | vacío           | Contraseña           |
+| `DB_DDL_AUTO` | `update`        | Sincronización (ver abajo) |
 
-- `.env` está ignorado por git; `.env.template` se versiona sin valores.
-- Sin `.env` se usan los valores por defecto. Una variable de base de datos vacía **no** toma el
-  valor por defecto: completarla o borrar la línea.
+- `.env` está ignorado por git. No hay usuario ni contraseña por defecto.
 - Formato `CLAVE=valor`, sin comillas.
-- Estas variables solo configuran la conexión. Las credenciales y el puerto del contenedor se
-  definen en `docker-compose.yml`.
+- PostgreSQL toma usuario, contraseña y base **solo al crear** el volumen `database/`. Si la base ya
+  existe, cambiar `.env` no los cambia: hay que cambiarlos también en PostgreSQL (`ALTER USER`).
 - Si cambia `SERVER_PORT`, actualizar `VITE_API_URL` en `frontend/.env`.
+
+## Sincronización de la base (Hibernate)
+
+Hibernate ajusta las tablas a las entidades al arrancar la aplicación, según `DB_DDL_AUTO` en `.env`:
+
+| Valor      | Qué hace al arrancar                                           |
+|------------|----------------------------------------------------------------|
+| `update`   | Crea las tablas y columnas que faltan                          |
+| `validate` | No modifica nada; falla si las tablas no coinciden             |
+| `none`     | No sincroniza ni comprueba (valor si la variable no está)      |
+
+`update` **no** borra ni renombra tablas o columnas, ni cambia el tipo de las existentes. Al renombrar
+un campo se crea una columna nueva vacía y la anterior queda con sus datos. Esos cambios se hacen a
+mano en PostgreSQL. No usar `update` en producción.
 
 ## Pruebas y empaquetado
 

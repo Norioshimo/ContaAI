@@ -4,6 +4,7 @@ Estructura:
 
 - `frontend/` – aplicación frontend (React + Vite + Tailwind, ver [frontend/README.md](frontend/README.md))
 - `backend/` – aplicación backend (Spring Boot, ver [backend/README.md](backend/README.md))
+- `referencias/` y `specs/` – archivos locales, ignorados por git
 - `database/` – datos de PostgreSQL (volumen, se genera automáticamente, ignorada por git)
 
 ## Cómo levantar el proyecto
@@ -12,13 +13,16 @@ Requisitos: Docker, JDK 17 (con `JAVA_HOME` configurado), Bun y Node.js 22.12 o 
 
 Docker levanta solo la base de datos; el backend y el frontend se ejecutan desde la línea de comandos (por ahora no corren en Docker).
 
-1. Base de datos, desde la raíz:
+1. Crear `.env` en la raíz (`cp .env.template .env`) y completar usuario y contraseña
+   (ver [backend/README.md](backend/README.md#configuración)).
+
+2. Base de datos, desde la raíz:
 
    ```bash
    docker compose up -d
    ```
 
-2. Backend:
+3. Backend:
 
    ```powershell
    cd backend
@@ -29,7 +33,7 @@ Docker levanta solo la base de datos; el backend y el frontend se ejecutan desde
 
 El backend queda en `http://localhost:8080`.
 
-3. Frontend, en otra terminal y desde la raíz:
+4. Frontend, en otra terminal y desde la raíz:
 
    ```bash
    cd frontend
@@ -59,6 +63,10 @@ Ver logs:
 docker compose logs -f postgres
 ```
 
-Credenciales por defecto: usuario `contaai`, contraseña `contaai`, base `contaai`, puerto `5432`.
+Usuario, contraseña, base y puerto se toman del `.env` de la raíz.
+
+Las tablas se sincronizan con las entidades al arrancar el backend (Hibernate), según `DB_DDL_AUTO`
+en `.env`: `update`, `validate` o `none`. Detalles y límites en
+[backend/README.md](backend/README.md#sincronización-de-la-base-hibernate).
 
 > Nota: PostgreSQL 18 usa `/var/lib/postgresql` como punto de montaje (los datos quedan en `database/18/docker`).
